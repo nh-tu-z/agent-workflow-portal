@@ -11,3 +11,6 @@ yarn-error.log*
 .vercel
 *.tsbuildinfo
 next-env.d.ts
+
+# Third-party AI Agent Skills (install via: npm run skills:install)
+.agents/skills/impeccable/
