@@ -2,7 +2,16 @@
 
 import { memo, useCallback } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
-import { Bot, CheckCircle2, Flag, Loader2, Play, Split } from "lucide-react";
+import {
+  Bot,
+  CheckCircle2,
+  Flag,
+  Loader2,
+  Play,
+  ShieldAlert,
+  Split,
+  Wrench,
+} from "lucide-react";
 import {
   useWorkflowStudioStore,
   type StudioNodeData,
@@ -25,11 +34,12 @@ function StudioCustomNodeComponent({
     Trigger: Play,
     Agent: Bot,
     Condition: Split,
-    Tool: Bot,
+    Tool: Wrench,
     Output: Flag,
   };
 
   const Icon = iconByType[data.nodeType] ?? Bot;
+  const configuredToolName = data.config?.toolName;
 
   return (
     <div
@@ -40,6 +50,8 @@ function StudioCustomNodeComponent({
           : "border-term-control hover:border-phosphor/60",
         status === "Running" &&
           "border-yellow-400 ring-2 ring-yellow-400/30 shadow-yellow-500/10",
+        status === "WaitingForApproval" &&
+          "border-red-400 ring-2 ring-red-500/40 shadow-red-500/20",
         status === "Succeeded" && "border-phosphor-bright"
       )}
     >
@@ -63,7 +75,7 @@ function StudioCustomNodeComponent({
               data.nodeType === "Condition" &&
                 "border-yellow-400/35 bg-yellow-400/15 text-yellow-400",
               data.nodeType === "Tool" &&
-                "border-teal-400/35 bg-teal-400/15 text-tealSig",
+                "border-cyan-400/35 bg-cyan-500/15 text-cyan-300",
               data.nodeType === "Output" &&
                 "border-purple-400/35 bg-purple-500/15 text-purple-400"
             )}
@@ -86,6 +98,12 @@ function StudioCustomNodeComponent({
             className="h-4 w-4 shrink-0 animate-spin text-yellow-400"
           />
         )}
+        {status === "WaitingForApproval" && (
+          <ShieldAlert
+            aria-label="Node waiting for approval"
+            className="h-4 w-4 shrink-0 animate-pulse text-red-400"
+          />
+        )}
         {status === "Succeeded" && (
           <CheckCircle2
             aria-label="Node succeeded"
@@ -93,6 +111,15 @@ function StudioCustomNodeComponent({
           />
         )}
       </div>
+
+      {data.nodeType === "Tool" && configuredToolName && (
+        <div className="mt-2 flex items-center justify-between rounded border border-cyan-500/30 bg-cyan-950/20 px-2 py-1 font-mono text-[11px] text-cyan-300">
+          <span className="truncate">{configuredToolName}</span>
+          <span className="ml-1 shrink-0 text-[10px] text-term-muted">
+            &lt;25k tok
+          </span>
+        </div>
+      )}
 
       {data.promptTemplate && (
         <div className="mt-2.5 rounded-sm border border-term-border bg-term-void px-2.5 py-1.5">
@@ -105,7 +132,15 @@ function StudioCustomNodeComponent({
       {telemetry && telemetry.status !== "Idle" && (
         <div className="mt-2.5 border-t border-term-border pt-2">
           <div className="flex items-center justify-between font-mono text-xs tabular-nums text-term-muted">
-            <span>LIVE_TELEMETRY</span>
+            <span
+              className={cn(
+                status === "WaitingForApproval" && "font-bold text-red-400"
+              )}
+            >
+              {status === "WaitingForApproval"
+                ? "WAITING_HITL_APPROVAL"
+                : "LIVE_TELEMETRY"}
+            </span>
             <span>{formatDuration(telemetry.durationMs)}</span>
           </div>
           {telemetry.outputText && (

@@ -6,15 +6,20 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Clock,
+  ShieldAlert,
   Terminal,
   XCircle,
 } from "lucide-react";
-import { useWorkflowRunsListQuery } from "../api/execution-queries";
+import {
+  useResolveStepApprovalMutation,
+  useWorkflowRunsListQuery,
+} from "../api/execution-queries";
 import { Badge, Button, Card } from "@/shared/ui/primitives";
 import { formatDateTime, formatDuration } from "@/shared/lib/utils";
 
 export function ExecutionsHistoryView() {
   const { data: runs = [], isLoading } = useWorkflowRunsListQuery();
+  const resolveApproval = useResolveStepApprovalMutation();
 
   return (
     <div className="space-y-6">
@@ -23,8 +28,8 @@ export function ExecutionsHistoryView() {
           Workflow Execution Runs &amp; Telemetry
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-term-muted">
-          Inspect historical DAG runs, step-level agent outputs, token metrics,
-          and execution latency.
+          Inspect historical DAG runs, step-level agent &amp; MCP tool outputs,
+          &lt;25k token pagination metrics, and HITL approval gates.
         </p>
       </header>
 
@@ -72,6 +77,8 @@ export function ExecutionsHistoryView() {
                       variant={
                         run.status === "Succeeded"
                           ? "success"
+                          : run.status === "WaitingForApproval"
+                          ? "danger"
                           : run.status === "Running"
                           ? "warning"
                           : run.status === "Failed"
@@ -102,15 +109,77 @@ export function ExecutionsHistoryView() {
                         </span>
                         {step.status === "Succeeded" ? (
                           <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-phosphor-bright" />
+                        ) : step.status === "WaitingForApproval" ? (
+                          <ShieldAlert className="h-3.5 w-3.5 shrink-0 animate-pulse text-red-400" />
                         ) : step.status === "Failed" ? (
                           <XCircle className="h-3.5 w-3.5 shrink-0 text-red-400" />
                         ) : (
                           <Clock className="h-3.5 w-3.5 shrink-0 text-yellow-400" />
                         )}
                       </div>
+
+                      {step.toolName && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                          <Badge variant="info">{step.toolName}</Badge>
+                          {step.toolCategory && (
+                            <Badge variant="default">{step.toolCategory}</Badge>
+                          )}
+                          {step.toolRiskLevel && (
+                            <Badge
+                              variant={
+                                step.toolRiskLevel === "High"
+                                  ? "danger"
+                                  : step.toolRiskLevel === "Medium"
+                                  ? "warning"
+                                  : "success"
+                              }
+                            >
+                              {step.toolRiskLevel}
+                            </Badge>
+                          )}
+                          {step.isOutputTruncated && (
+                            <Badge variant="warning">&lt;25K PAGINATED</Badge>
+                          )}
+                        </div>
+                      )}
+
                       <p className="mt-1.5 line-clamp-2 font-mono text-xs leading-relaxed text-term-muted">
                         {step.outputSnapshot || "Processing..."}
                       </p>
+
+                      {step.status === "WaitingForApproval" && (
+                        <div className="mt-2.5 flex items-center gap-1.5 border-t border-red-500/30 pt-2">
+                          <Button
+                            size="sm"
+                            onClick={() =>
+                              resolveApproval.mutate({
+                                runId: run.id,
+                                nodeId: step.nodeId,
+                                approved: true,
+                                comment: "Approved from Executions History",
+                              })
+                            }
+                            disabled={resolveApproval.isPending}
+                          >
+                            Approve
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              resolveApproval.mutate({
+                                runId: run.id,
+                                nodeId: step.nodeId,
+                                approved: false,
+                                comment: "Rejected from Executions History",
+                              })
+                            }
+                            disabled={resolveApproval.isPending}
+                          >
+                            Reject
+                          </Button>
+                        </div>
+                      )}
                     </div>
                     <div className="mt-2.5 flex items-center justify-between border-t border-term-border pt-2 font-mono text-xs tabular-nums text-term-muted">
                       <span>{formatDuration(step.durationMs)}</span>

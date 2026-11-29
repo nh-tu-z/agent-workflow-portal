@@ -1,18 +1,30 @@
 "use client";
 
-import { useState } from "react";
-import { Bot, PlugZap, Plus, Sparkles, Trash2, Wrench } from "lucide-react";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  Bot,
+  PlugZap,
+  Plus,
+  ShieldAlert,
+  Sparkles,
+  Trash2,
+  Wrench,
+} from "lucide-react";
 import {
   useAgentsListQuery,
   useCreateAgentMutation,
   useDeleteAgentMutation,
 } from "../api/agent-queries";
+import { useRegisteredToolsListQuery } from "@/features/tools/api/tool-queries";
 import { AgentConnectionConfigView } from "@/features/agent-config/components/agent-connection-config-view";
 import { Badge, Button, Card, Input, Textarea } from "@/shared/ui/primitives";
 import { cn } from "@/shared/lib/utils";
 
 export function AgentsManagementView() {
   const { data: agents = [], isLoading } = useAgentsListQuery();
+  const { data: registeredTools = [] } = useRegisteredToolsListQuery();
   const createAgent = useCreateAgentMutation();
   const deleteAgent = useDeleteAgentMutation();
 
@@ -24,7 +36,24 @@ export function AgentsManagementView() {
   const [modelProvider, setModelProvider] = useState("OpenAI");
   const [modelId, setModelId] = useState("gpt-4o");
   const [systemPrompt, setSystemPrompt] = useState("");
-  const [toolsInput, setToolsInput] = useState("web_search, code_interpreter");
+  const [selectedTools, setSelectedTools] = useState<string[]>([
+    "web_search",
+    "schema_validator",
+  ]);
+  const [exposeAsTool, setExposeAsTool] = useState(false);
+
+  const toolLookup = useMemo(() => {
+    const map = new Map(registeredTools.map((t) => [t.uniqueName, t]));
+    return map;
+  }, [registeredTools]);
+
+  const toggleToolSelection = (uniqueName: string) => {
+    setSelectedTools((prev) =>
+      prev.includes(uniqueName)
+        ? prev.filter((t) => t !== uniqueName)
+        : [...prev, uniqueName]
+    );
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,16 +68,15 @@ export function AgentsManagementView() {
       systemPrompt,
       temperature: 0.2,
       maxTokens: 4096,
-      tools: toolsInput
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean),
+      exposeAsTool,
+      tools: selectedTools,
     });
 
     setName("");
     setRole("");
     setDescription("");
     setSystemPrompt("");
+    setExposeAsTool(false);
     setIsCreating(false);
   };
 
@@ -104,14 +132,28 @@ export function AgentsManagementView() {
                 AI Agent Registry
               </h1>
               <p className="mt-1 max-w-2xl text-sm text-term-muted">
-                Configure reusable LLM specialists, system prompts, and tool
-                capabilities for DAG orchestration.
+                Configure reusable LLM specialists, bind MCP &amp; Registry
+                tools with Data/Action risk badges, and optionally expose
+                specialists as{" "}
+                <span className="font-mono text-phosphor-bright">
+                  Agent-as-a-Tool
+                </span>
+                .
               </p>
             </div>
-            <Button onClick={() => setIsCreating((v) => !v)}>
-              <Plus className="h-4 w-4" />
-              <span>{isCreating ? "Close Form" : "Register New Agent"}</span>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Link href="/tools">
+                <Button variant="outline">
+                  <Wrench className="h-4 w-4" />
+                  <span>Open Tool Registry</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Button>
+              </Link>
+              <Button onClick={() => setIsCreating((v) => !v)}>
+                <Plus className="h-4 w-4" />
+                <span>{isCreating ? "Close Form" : "Register New Agent"}</span>
+              </Button>
+            </div>
           </header>
 
           {isCreating && (
@@ -217,20 +259,81 @@ export function AgentsManagementView() {
                   />
                 </div>
 
+                {/* Interactive Tool Registry Picker */}
                 <div>
-                  <label
-                    htmlFor="reg-tools"
-                    className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
-                  >
-                    Enabled Tools (comma-separated)
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="font-mono text-xs font-medium text-term-silver">
+                      Bind Tools from Tool Registry ({selectedTools.length}{" "}
+                      selected)
+                    </span>
+                    <span className="font-mono text-[11px] text-term-muted">
+                      Click chips to toggle Data / Action / MCP tools
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2 rounded-md border border-term-border bg-term-void p-3">
+                    {registeredTools.map((tool) => {
+                      const isSelected = selectedTools.includes(
+                        tool.uniqueName
+                      );
+                      return (
+                        <button
+                          key={tool.id}
+                          type="button"
+                          onClick={() => toggleToolSelection(tool.uniqueName)}
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs transition-colors",
+                            isSelected
+                              ? "border-emerald-500/50 bg-emerald-500/15 text-phosphor-bright"
+                              : "border-term-border bg-term-surface text-term-muted hover:border-term-control hover:text-term-text"
+                          )}
+                        >
+                          <span>{tool.uniqueName}</span>
+                          <span
+                            className={cn(
+                              "rounded px-1 py-0.2 text-[10px]",
+                              tool.category === "Data"
+                                ? "bg-cyan-500/20 text-cyan-300"
+                                : tool.category === "Action"
+                                ? "bg-amber-500/20 text-amber-300"
+                                : "bg-emerald-500/20 text-emerald-300"
+                            )}
+                          >
+                            {tool.category}
+                          </span>
+                          <span
+                            className={cn(
+                              "rounded px-1 py-0.2 text-[10px]",
+                              tool.riskLevel === "High"
+                                ? "bg-red-500/25 text-red-300"
+                                : tool.riskLevel === "Medium"
+                                ? "bg-yellow-500/20 text-yellow-300"
+                                : "bg-emerald-500/15 text-emerald-300"
+                            )}
+                          >
+                            {tool.riskLevel}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Agent-as-a-Tool Option */}
+                <div className="rounded-md border border-term-border bg-term-void p-3">
+                  <label className="flex items-center gap-2.5 font-mono text-xs text-term-bright">
+                    <input
+                      type="checkbox"
+                      checked={exposeAsTool}
+                      onChange={(e) => setExposeAsTool(e.target.checked)}
+                    />
+                    <span>
+                      Expose this Specialist Agent in the Tool Registry as an{" "}
+                      <strong className="text-phosphor-bright">
+                        Agent-as-a-Tool
+                      </strong>{" "}
+                      (allows other agents or Tool nodes to invoke it)
+                    </span>
                   </label>
-                  <Input
-                    id="reg-tools"
-                    className="font-mono text-xs"
-                    placeholder="web_search, sql_executor, schema_validator"
-                    value={toolsInput}
-                    onChange={(e) => setToolsInput(e.target.value)}
-                  />
                 </div>
 
                 <div className="flex justify-end gap-2 pt-2">
@@ -302,9 +405,14 @@ export function AgentsManagementView() {
                           </p>
                         </div>
                       </div>
-                      <Badge variant="info">
-                        {agent.modelProvider}/{agent.modelId}
-                      </Badge>
+                      <div className="flex flex-col items-end gap-1">
+                        <Badge variant="info">
+                          {agent.modelProvider}/{agent.modelId}
+                        </Badge>
+                        {agent.exposeAsTool && (
+                          <Badge variant="success">AGENT-AS-TOOL</Badge>
+                        )}
+                      </div>
                     </div>
 
                     <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-term-silver">
@@ -324,11 +432,26 @@ export function AgentsManagementView() {
                   <div className="mt-4 flex items-center justify-between gap-2 border-t border-term-border pt-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Wrench className="h-3.5 w-3.5 text-term-muted" />
-                      {agent.tools.map((tool) => (
-                        <Badge key={tool} variant="default">
-                          {tool}
-                        </Badge>
-                      ))}
+                      {agent.tools.map((toolName) => {
+                        const meta = toolLookup.get(toolName);
+                        return (
+                          <Badge
+                            key={toolName}
+                            variant={
+                              meta?.riskLevel === "High"
+                                ? "danger"
+                                : meta?.category === "Action"
+                                ? "warning"
+                                : "default"
+                            }
+                          >
+                            {toolName}
+                            {meta
+                              ? ` • ${meta.category}/${meta.riskLevel}`
+                              : ""}
+                          </Badge>
+                        );
+                      })}
                     </div>
                     <Button
                       variant="ghost"

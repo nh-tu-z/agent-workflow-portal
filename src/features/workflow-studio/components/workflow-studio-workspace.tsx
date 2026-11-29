@@ -13,19 +13,28 @@ import "@xyflow/react/dist/style.css";
 import {
   ArrowLeft,
   Bot,
+  CheckCircle2,
   Flag,
   PanelRightClose,
   PanelRightOpen,
   Play,
   Save,
+  ShieldAlert,
   Split,
   Terminal,
+  Wrench,
+  XCircle,
 } from "lucide-react";
 import {
   useSaveWorkflowGraphMutation,
   useWorkflowDetailQuery,
 } from "@/features/workflows/api/workflow-queries";
-import { useStartWorkflowRunMutation } from "@/features/executions/api/execution-queries";
+import {
+  useResolveStepApprovalMutation,
+  useStartWorkflowRunMutation,
+} from "@/features/executions/api/execution-queries";
+import { useAgentsListQuery } from "@/features/agents/api/agent-queries";
+import { useRegisteredToolsListQuery } from "@/features/tools/api/tool-queries";
 import { useExecutionSseStream } from "@/features/executions/hooks/use-execution-sse-stream";
 import { useWorkflowStudioStore } from "../store/use-workflow-studio-store";
 import { StudioCustomNode } from "./nodes/studio-custom-node";
@@ -38,8 +47,11 @@ export function WorkflowStudioWorkspace({
   workflowId: string;
 }) {
   const { data: workflow } = useWorkflowDetailQuery(workflowId);
+  const { data: agents = [] } = useAgentsListQuery();
+  const { data: registeredTools = [] } = useRegisteredToolsListQuery();
   const saveGraph = useSaveWorkflowGraphMutation(workflowId);
   const startRun = useStartWorkflowRunMutation(workflowId);
+  const resolveApproval = useResolveStepApprovalMutation();
 
   const {
     workflowName,
@@ -47,7 +59,9 @@ export function WorkflowStudioWorkspace({
     edges,
     selectedNodeId,
     isDirty,
+    activeRunId,
     runStatus,
+    pendingApprovalNodeId,
     liveLogs,
     hydrateFromDto,
     onNodesChange,
@@ -88,6 +102,12 @@ export function WorkflowStudioWorkspace({
     [nodes, selectedNodeId]
   );
 
+  const selectedToolMeta = useMemo(() => {
+    if (!selectedNode || selectedNode.data.nodeType !== "Tool") return null;
+    const toolName = selectedNode.data.config?.toolName;
+    return registeredTools.find((t) => t.uniqueName === toolName) ?? null;
+  }, [selectedNode, registeredTools]);
+
   const handleSaveGraph = async () => {
     const serialized = serializeToDto();
     try {
@@ -111,7 +131,6 @@ export function WorkflowStudioWorkspace({
       resetTelemetry(accepted.runId);
       setStreamPath(accepted.streamUrl);
     } catch {
-      // Offline demo fallback if backend is not currently running
       const simulatedRunId = "sim-run-001";
       resetTelemetry(simulatedRunId);
       nodes.forEach((node, idx) => {
@@ -144,6 +163,29 @@ export function WorkflowStudioWorkspace({
     }
   };
 
+  const handleApprovalDecision = async (approved: boolean) => {
+    if (!activeRunId || !pendingApprovalNodeId) return;
+    try {
+      await resolveApproval.mutateAsync({
+        runId: activeRunId,
+        nodeId: pendingApprovalNodeId,
+        approved,
+        comment: approved
+          ? "Approved by operator in Workflow Studio"
+          : "Rejected by operator in Workflow Studio",
+      });
+      setStatusFeedback(
+        approved
+          ? "High-risk tool step approved. Resuming workflow run..."
+          : "High-risk tool step rejected. Workflow aborted."
+      );
+    } catch (err) {
+      setStatusFeedback(
+        err instanceof Error ? err.message : "Failed to submit HITL decision."
+      );
+    }
+  };
+
   return (
     <div className="flex h-screen w-screen flex-col bg-term-bg text-term-text">
       {/* Studio Top Toolbar */}
@@ -168,6 +210,8 @@ export function WorkflowStudioWorkspace({
                   variant={
                     runStatus === "Succeeded"
                       ? "success"
+                      : runStatus === "WaitingForApproval"
+                      ? "danger"
                       : runStatus === "Running"
                       ? "warning"
                       : "info"
@@ -193,6 +237,14 @@ export function WorkflowStudioWorkspace({
           >
             <Bot className="h-3.5 w-3.5 text-tealSig" />
             <span>+ Agent</span>
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => addNode("Tool", "MCP / Registry Tool")}
+          >
+            <Wrench className="h-3.5 w-3.5 text-cyan-400" />
+            <span>+ Tool</span>
           </Button>
           <Button
             variant="secondary"
@@ -327,31 +379,171 @@ export function WorkflowStudioWorkspace({
                 </div>
 
                 {selectedNode.data.nodeType === "Agent" && (
-                  <div>
-                    <label
-                      htmlFor="inspector-node-prompt"
-                      className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
-                    >
-                      Node Prompt Instruction
-                    </label>
-                    <Textarea
-                      id="inspector-node-prompt"
-                      rows={4}
-                      className="font-mono text-xs"
-                      value={selectedNode.data.promptTemplate ?? ""}
-                      onChange={(e) =>
-                        updateNodeData(selectedNode.id, {
-                          promptTemplate: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
+                  <>
+                    <div>
+                      <label
+                        htmlFor="inspector-agent-select"
+                        className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
+                      >
+                        Bind Specialist Agent
+                      </label>
+                      <select
+                        id="inspector-agent-select"
+                        value={selectedNode.data.agentId ?? ""}
+                        onChange={(e) => {
+                          const agentId = e.target.value || null;
+                          const matched = agents.find((a) => a.id === agentId);
+                          updateNodeData(selectedNode.id, {
+                            agentId,
+                            label: matched
+                              ? matched.name
+                              : selectedNode.data.label,
+                          });
+                        }}
+                        className="w-full rounded-md border border-term-control bg-term-void px-3 py-2 font-mono text-xs text-term-text"
+                      >
+                        <option value="">-- Custom Inline Agent --</option>
+                        {agents.map((ag) => (
+                          <option key={ag.id} value={ag.id}>
+                            {ag.name} ({ag.modelProvider}/{ag.modelId})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="inspector-node-prompt"
+                        className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
+                      >
+                        Node Prompt Instruction
+                      </label>
+                      <Textarea
+                        id="inspector-node-prompt"
+                        rows={4}
+                        className="font-mono text-xs"
+                        value={selectedNode.data.promptTemplate ?? ""}
+                        onChange={(e) =>
+                          updateNodeData(selectedNode.id, {
+                            promptTemplate: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                  </>
+                )}
+
+                {selectedNode.data.nodeType === "Tool" && (
+                  <>
+                    <div>
+                      <label
+                        htmlFor="inspector-tool-select"
+                        className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
+                      >
+                        Select Registered / MCP Tool
+                      </label>
+                      <select
+                        id="inspector-tool-select"
+                        value={selectedNode.data.config?.toolName ?? ""}
+                        onChange={(e) => {
+                          const toolName = e.target.value;
+                          const matched = registeredTools.find(
+                            (t) => t.uniqueName === toolName
+                          );
+                          updateNodeData(selectedNode.id, {
+                            label: matched
+                              ? matched.displayName
+                              : selectedNode.data.label,
+                            config: {
+                              ...(selectedNode.data.config ?? {}),
+                              toolName,
+                            },
+                          });
+                        }}
+                        className="w-full rounded-md border border-term-control bg-term-void px-3 py-2 font-mono text-xs text-term-text"
+                      >
+                        {registeredTools.map((t) => (
+                          <option key={t.id} value={t.uniqueName}>
+                            [{t.category} | Risk:{t.riskLevel}] {t.uniqueName}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {selectedToolMeta && (
+                      <div className="space-y-1.5 rounded-md border border-term-border bg-term-void p-2.5 font-mono text-xs">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge
+                            variant={
+                              selectedToolMeta.category === "Data"
+                                ? "info"
+                                : selectedToolMeta.category === "Action"
+                                ? "warning"
+                                : "success"
+                            }
+                          >
+                            {selectedToolMeta.category}
+                          </Badge>
+                          <Badge
+                            variant={
+                              selectedToolMeta.riskLevel === "Low"
+                                ? "success"
+                                : selectedToolMeta.riskLevel === "Medium"
+                                ? "warning"
+                                : "danger"
+                            }
+                          >
+                            RISK: {selectedToolMeta.riskLevel.toUpperCase()}
+                          </Badge>
+                          <span className="text-[11px] text-term-muted">
+                            Max:{" "}
+                            {selectedToolMeta.maxOutputTokens.toLocaleString()}{" "}
+                            tok
+                          </span>
+                        </div>
+                        {selectedToolMeta.requiresApproval && (
+                          <p className="text-[11px] text-red-300">
+                            Requires HITL Operator Approval (pauses DAG in
+                            WaitingForApproval).
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    <div>
+                      <label
+                        htmlFor="inspector-tool-args"
+                        className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
+                      >
+                        Tool Arguments JSON Template
+                      </label>
+                      <Textarea
+                        id="inspector-tool-args"
+                        rows={3}
+                        className="font-mono text-xs"
+                        value={
+                          selectedNode.data.config?.argumentsJson ??
+                          selectedNode.data.promptTemplate ??
+                          "{}"
+                        }
+                        onChange={(e) =>
+                          updateNodeData(selectedNode.id, {
+                            promptTemplate: e.target.value,
+                            config: {
+                              ...(selectedNode.data.config ?? {}),
+                              argumentsJson: e.target.value,
+                            },
+                          })
+                        }
+                      />
+                    </div>
+                  </>
                 )}
               </div>
             ) : (
               <p className="mt-3 text-xs leading-relaxed text-term-muted">
-                Click any node on the canvas to inspect or modify its agent
-                configuration.
+                Click any node on the canvas to inspect or modify its agent or
+                MCP tool configuration.
               </p>
             )}
 
@@ -372,6 +564,44 @@ export function WorkflowStudioWorkspace({
             </div>
           </div>
 
+          {/* HITL WaitingForApproval Action Banner */}
+          {runStatus === "WaitingForApproval" && pendingApprovalNodeId && (
+            <div className="border-b border-red-500/40 bg-red-950/30 p-3.5">
+              <div className="flex items-center gap-2 font-mono text-xs font-bold text-red-300">
+                <ShieldAlert className="h-4 w-4 shrink-0 text-red-400" />
+                <span>HITL SAFEGUARD: WAITING FOR APPROVAL</span>
+              </div>
+              <p className="mt-1 font-mono text-xs text-term-silver">
+                Node{" "}
+                <strong className="text-term-bright">
+                  {pendingApprovalNodeId}
+                </strong>{" "}
+                invoked a High-Risk Action Tool. Approve to resume execution or
+                Reject to abort run.
+              </p>
+              <div className="mt-2.5 flex items-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => handleApprovalDecision(true)}
+                  disabled={resolveApproval.isPending}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>Approve &amp; Resume</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleApprovalDecision(false)}
+                  disabled={resolveApproval.isPending}
+                  className="border-red-500/40 text-red-300 hover:bg-red-500/15"
+                >
+                  <XCircle className="h-3.5 w-3.5" />
+                  <span>Reject Run</span>
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* Bottom Half: Real-time SSE Execution Stream Console */}
           <div className="flex h-72 flex-col bg-term-void p-4">
             <div className="flex items-center justify-between gap-2">
@@ -387,17 +617,28 @@ export function WorkflowStudioWorkspace({
             <div className="mt-2.5 flex-1 space-y-2 overflow-y-auto font-mono text-xs">
               {liveLogs.length === 0 ? (
                 <p className="leading-relaxed text-term-muted">
-                  Click &ldquo;Trigger Live Run&rdquo; to stream live agent
-                  execution events via SSE...
+                  Click &ldquo;Trigger Live Run&rdquo; to stream live agent and
+                  MCP tool execution events via SSE...
                 </p>
               ) : (
                 liveLogs.map((evt, idx) => (
                   <div
                     key={idx}
-                    className="rounded-sm border border-term-border bg-term-surface px-2.5 py-2"
+                    className={cn(
+                      "rounded-sm border bg-term-surface px-2.5 py-2",
+                      evt.eventType === "node.approval_required"
+                        ? "border-red-500/50 bg-red-950/20"
+                        : "border-term-border"
+                    )}
                   >
                     <div className="flex items-center justify-between gap-2 text-xs tabular-nums text-term-muted">
-                      <span className="text-phosphor-bright">
+                      <span
+                        className={cn(
+                          evt.eventType === "node.approval_required"
+                            ? "font-bold text-red-400"
+                            : "text-phosphor-bright"
+                        )}
+                      >
                         {evt.eventType}
                       </span>
                       <span>{formatDuration(evt.durationMs)}</span>

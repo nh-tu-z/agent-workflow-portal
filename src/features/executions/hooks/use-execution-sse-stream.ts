@@ -19,6 +19,8 @@ export function useExecutionSseStream(streamPath: string | null) {
       "node.started",
       "node.delta",
       "node.completed",
+      "node.approval_required",
+      "node.approved",
       "run.completed",
       "run.failed",
     ];

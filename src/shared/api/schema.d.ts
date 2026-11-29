@@ -34,6 +34,8 @@ export interface AgentDto {
   temperature: number;
   maxTokens: number;
   isActive: boolean;
+  exposeAsTool?: boolean;
+  exposedToolUniqueName?: string | null;
   tools: string[];
   createdAtUtc: string;
   updatedAtUtc?: string | null;
@@ -49,6 +51,7 @@ export interface UpsertAgentRequest {
   temperature: number;
   maxTokens: number;
   isActive?: boolean;
+  exposeAsTool?: boolean;
   tools: string[];
 }
 
@@ -113,7 +116,13 @@ export interface UpdateWorkflowGraphRequest {
   edges: WorkflowEdgeDto[];
 }
 
-export type ExecutionStatus = "Queued" | "Running" | "Succeeded" | "Failed" | "Cancelled";
+export type ExecutionStatus =
+  | "Queued"
+  | "Running"
+  | "Succeeded"
+  | "Failed"
+  | "Cancelled"
+  | "WaitingForApproval";
 
 export interface NodeExecutionStepDto {
   nodeId: string;
@@ -127,6 +136,14 @@ export interface NodeExecutionStepDto {
   durationMs: number;
   startedAtUtc: string;
   completedAtUtc?: string | null;
+  toolName?: string | null;
+  toolCategory?: ToolCategory | null;
+  toolRiskLevel?: ToolRiskLevel | null;
+  originalOutputTokens?: number | null;
+  isOutputTruncated?: boolean;
+  paginationCursor?: string | null;
+  approvedBy?: string | null;
+  approvedAtUtc?: string | null;
 }
 
 export interface WorkflowRunDto {
@@ -157,6 +174,8 @@ export interface ExecutionStreamEventDto {
     | "node.started"
     | "node.delta"
     | "node.completed"
+    | "node.approval_required"
+    | "node.approved"
     | "run.completed"
     | "run.failed";
   runId: string;
@@ -389,3 +408,144 @@ export interface LocalDirectoryBrowseResultDto {
   folderName: string;
   directories: LocalDirectoryEntryDto[];
 }
+
+// ============================================================================
+// P1: MCP Client, Tool Registry (Data/Action/AgentAsTool), Risk Levels & <25k Pagination DTOs
+// ============================================================================
+
+export type McpTransportType = "Stdio" | "Sse" | "StreamableHttp";
+export type McpConnectionStatus = "Untested" | "Connected" | "Failed";
+
+export type ToolCategory = "Data" | "Action" | "AgentAsTool";
+export type ToolRiskLevel = "Low" | "Medium" | "High";
+export type ToolSourceType = "BuiltIn" | "McpServer" | "AgentAsTool";
+
+export interface McpServerDto {
+  id: string;
+  name: string;
+  description: string;
+  transportType: McpTransportType;
+  isEnabled: boolean;
+  command?: string | null;
+  arguments?: string | null;
+  environmentVariables: Record<string, string>;
+  endpointUrl?: string | null;
+  headers: Record<string, string>;
+  connectionStatus: McpConnectionStatus;
+  lastTestedAtUtc?: string | null;
+  lastSyncedAtUtc?: string | null;
+  lastErrorMessage?: string | null;
+  syncedToolsCount: number;
+  createdAtUtc: string;
+  updatedAtUtc?: string | null;
+}
+
+export interface UpsertMcpServerRequest {
+  name: string;
+  description?: string;
+  transportType: McpTransportType;
+  isEnabled?: boolean;
+  command?: string | null;
+  arguments?: string | null;
+  environmentVariables?: Record<string, string> | null;
+  endpointUrl?: string | null;
+  headers?: Record<string, string> | null;
+}
+
+export interface McpConnectionTestResultDto {
+  succeeded: boolean;
+  serverName: string;
+  transportType: McpTransportType;
+  protocolVersion: string;
+  serverImplementationName?: string | null;
+  serverImplementationVersion?: string | null;
+  message: string;
+  latencyMs: number;
+  testedAtUtc: string;
+}
+
+export interface RegisteredToolDto {
+  id: string;
+  uniqueName: string;
+  displayName: string;
+  description: string;
+  sourceType: ToolSourceType;
+  category: ToolCategory;
+  riskLevel: ToolRiskLevel;
+  requiresApproval: boolean;
+  maxOutputTokens: number;
+  inputJsonSchema: string;
+  isEnabled: boolean;
+  mcpServerId?: string | null;
+  mcpServerName?: string | null;
+  remoteToolName?: string | null;
+  targetAgentId?: string | null;
+  createdAtUtc: string;
+  updatedAtUtc?: string | null;
+}
+
+export interface McpToolSyncResultDto {
+  mcpServerId: string;
+  mcpServerName: string;
+  discoveredCount: number;
+  createdCount: number;
+  updatedCount: number;
+  syncedAtUtc: string;
+  tools: RegisteredToolDto[];
+}
+
+export interface RegisterCustomToolRequest {
+  uniqueName: string;
+  displayName: string;
+  description?: string;
+  category: ToolCategory;
+  riskLevel: ToolRiskLevel;
+  requiresApproval?: boolean | null;
+  maxOutputTokens: number;
+  inputJsonSchema?: string | null;
+  isEnabled?: boolean;
+}
+
+export interface UpdateToolGovernanceRequest {
+  displayName?: string | null;
+  description?: string | null;
+  category: ToolCategory;
+  riskLevel: ToolRiskLevel;
+  requiresApproval?: boolean | null;
+  maxOutputTokens: number;
+  isEnabled: boolean;
+}
+
+export interface ToolInvocationOutcomeDto {
+  succeeded: boolean;
+  uniqueToolName: string;
+  category: ToolCategory;
+  riskLevel: ToolRiskLevel;
+  outputText: string;
+  originalTokens: number;
+  returnedTokens: number;
+  maxOutputTokensLimit: number;
+  isTruncated: boolean;
+  currentPage: number;
+  totalPages: number;
+  nextCursor?: string | null;
+  durationMs: number;
+  errorMessage?: string | null;
+}
+
+export interface ToolOutputPageResultDto {
+  cursor: string;
+  uniqueToolName: string;
+  currentPage: number;
+  totalPages: number;
+  originalTokens: number;
+  pageTokens: number;
+  content: string;
+  nextCursor?: string | null;
+}
+
+export interface ResolveStepApprovalRequest {
+  approved: boolean;
+  comment?: string | null;
+}
+

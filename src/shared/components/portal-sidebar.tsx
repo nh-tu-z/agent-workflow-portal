@@ -17,6 +17,7 @@ import {
   PlugZap,
   ShieldAlert,
   Terminal,
+  Wrench,
   X,
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
@@ -41,6 +42,11 @@ const navItems = [
     label: "AI Agent Config",
     href: "/agent-config",
     icon: PlugZap,
+  },
+  {
+    label: "MCP & Tool Registry",
+    href: "/tools",
+    icon: Wrench,
   },
   {
     label: "Workflows & Studio",
