@@ -14,6 +14,8 @@ import { useAgentsListQuery } from "@/features/agents/api/agent-queries";
 import { useWorkflowsListQuery } from "@/features/workflows/api/workflow-queries";
 import { useWorkflowRunsListQuery } from "@/features/executions/api/execution-queries";
 import { ActiveAgentUsageOverviewCard } from "@/features/agent-config/components/active-agent-usage-overview-card";
+import { AccountTokenUsageOverviewCard } from "@/features/agent-config/components/account-token-usage-overview-card";
+import { FaqSection } from "@/features/faq/components/faq-section";
 import { Badge, Button, Card } from "@/shared/ui/primitives";
 import { env } from "@/shared/config/env";
 
@@ -69,15 +71,7 @@ export default function PortalDashboardPage() {
             <h1 className="font-mono text-2xl font-bold tracking-tight text-term-bright">
               Agent Workflow Control Plane
             </h1>
-            <Badge variant="info">PHASE_001</Badge>
-            <Badge variant="success">REST + SSE READY</Badge>
           </div>
-          <p className="text-sm text-term-muted">
-            Connected to .NET Orchestrator Engine at{" "}
-            <code className="rounded-sm border border-term-border bg-term-void px-1.5 py-0.5 font-mono text-xs text-phosphor-bright">
-              {env.NEXT_PUBLIC_API_BASE_URL}
-            </code>
-          </p>
         </div>
 
         <Link href={`/workflows/${primaryWorkflowId}/studio`}>
@@ -156,6 +150,9 @@ export default function PortalDashboardPage() {
       {/* Connected AI Agent Subscription Usage & Quota Limits Section */}
       <ActiveAgentUsageOverviewCard />
 
+      {/* Aggregated Account Token Telemetry (Token In, Cached Token, Token Out) Section */}
+      <AccountTokenUsageOverviewCard />
+
       {/* Architectural Highlights */}
       <section
         aria-label="System architecture patterns"
@@ -220,6 +217,9 @@ export default function PortalDashboardPage() {
           </dl>
         </Card>
       </section>
+
+      {/* Reserved FAQ Section */}
+      <FaqSection showViewAllLink />
     </div>
   );
 }

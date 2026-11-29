@@ -8,6 +8,7 @@ import {
   Bot,
   ChevronRight,
   GitBranch,
+  HelpCircle,
   LayoutDashboard,
   Menu,
   PanelLeftClose,
@@ -44,6 +45,11 @@ const navItems = [
     label: "Execution Runs",
     href: "/executions",
     icon: Activity,
+  },
+  {
+    label: "FAQ",
+    href: "/faq",
+    icon: HelpCircle,
   },
 ];
 

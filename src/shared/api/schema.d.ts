@@ -243,6 +243,59 @@ export interface AgentModelQuotaDto {
   resetTimeUtc?: string | null;
 }
 
+export interface AgentSessionTokenSummaryDto {
+  conversationId: string;
+  sourceBrain: string;
+  model: string;
+  startedAtUtc?: string | null;
+  updatedAtUtc?: string | null;
+  userTurnsCount: number;
+  llmStepsCount: number;
+  inputTokens: number;
+  cacheReadTokens: number;
+  totalPromptTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  cacheHitRatePercentage: number;
+  currentContextWindowTokens: number;
+  peakContextWindowTokens: number;
+}
+
+export interface AgentModelTokenBreakdownDto {
+  modelId: string;
+  sessionsCount: number;
+  llmStepsCount: number;
+  inputTokens: number;
+  cacheReadTokens: number;
+  totalPromptTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  cacheHitRatePercentage: number;
+}
+
+export interface AgentAccountTokenUsageDto {
+  accountEmail?: string | null;
+  scannedBrainPaths: string[];
+  calculatedAtUtc: string;
+  totalSessionsCount: number;
+  totalUserTurnsCount: number;
+  totalLlmStepsCount: number;
+  totalInputTokens: number;
+  totalCacheReadTokens: number;
+  totalPromptTokens: number;
+  totalOutputTokens: number;
+  grandTotalTokens: number;
+  cacheHitRatePercentage: number;
+  uncachedInputSharePercentage: number;
+  avgInputTokensPerStep: number;
+  avgCacheReadTokensPerStep: number;
+  avgOutputTokensPerStep: number;
+  activeSessionContextWindowTokens: number;
+  peakContextWindowTokens: number;
+  modelBreakdown: AgentModelTokenBreakdownDto[];
+  recentSessions: AgentSessionTokenSummaryDto[];
+}
+
 export interface AgentConnectionTestResultDto {
   isConnected: boolean;
   providerType: AiAgentProviderType;
@@ -251,6 +304,7 @@ export interface AgentConnectionTestResultDto {
   message: string;
   testedAtUtc: string;
   modelsQuota: AgentModelQuotaDto[];
+  accountEmail?: string | null;
 }
 
 export interface AgentUsageSummaryDto {
@@ -265,4 +319,6 @@ export interface AgentUsageSummaryDto {
   exhaustedModelsCount: number;
   averageRemainingPercentage: number;
   models: AgentModelQuotaDto[];
+  accountEmail?: string | null;
+  tokenUsage?: AgentAccountTokenUsageDto | null;
 }

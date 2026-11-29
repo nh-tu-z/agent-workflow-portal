@@ -142,6 +142,11 @@ export function ActiveAgentUsageOverviewCard() {
                 <CheckCircle2 className="h-3 w-3" />
                 <span>{activeConfig.providerType} CONNECTED</span>
               </Badge>
+              {usageSummary?.accountEmail && (
+                <Badge variant="info" className="font-mono">
+                  {usageSummary.accountEmail}
+                </Badge>
+              )}
               {usageSummary && (
                 <Badge variant="info" className="tabular-nums">
                   {usageSummary.availableModelsCount}/

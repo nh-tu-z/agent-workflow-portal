@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/shared/api/client";
 import type {
+  AgentAccountTokenUsageDto,
   AgentConnectionConfigDto,
   AgentConnectionTestResultDto,
   AgentProviderMetadataDto,
@@ -15,6 +16,7 @@ export const agentConfigKeys = {
   providers: () => [...agentConfigKeys.all, "providers"] as const,
   active: () => [...agentConfigKeys.all, "active"] as const,
   usage: () => [...agentConfigKeys.all, "active-usage"] as const,
+  tokenUsage: () => [...agentConfigKeys.all, "active-token-usage"] as const,
 };
 
 export const FALLBACK_AGENT_PROVIDERS: AgentProviderMetadataDto[] = [
@@ -204,7 +206,41 @@ export function useRefreshActiveAgentUsageMutation() {
       ),
     onSuccess: (freshUsage) => {
       queryClient.setQueryData(agentConfigKeys.usage(), freshUsage);
+      if (freshUsage.tokenUsage) {
+        queryClient.setQueryData(
+          agentConfigKeys.tokenUsage(),
+          freshUsage.tokenUsage
+        );
+      }
       void queryClient.invalidateQueries({ queryKey: agentConfigKeys.active() });
+    },
+  });
+}
+
+export function useActiveAccountTokenUsageQuery(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: agentConfigKeys.tokenUsage(),
+    queryFn: () =>
+      apiClient.get<AgentAccountTokenUsageDto>(
+        "/api/v1/agent-configs/active/token-usage"
+      ),
+    enabled: options?.enabled ?? true,
+    staleTime: 60 * 1000,
+    refetchInterval: 2 * 60 * 1000,
+    retry: false,
+  });
+}
+
+export function useRefreshActiveAccountTokenUsageMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () =>
+      apiClient.get<AgentAccountTokenUsageDto>(
+        "/api/v1/agent-configs/active/token-usage?forceRefresh=true"
+      ),
+    onSuccess: (freshTokens) => {
+      queryClient.setQueryData(agentConfigKeys.tokenUsage(), freshTokens);
     },
   });
 }
