@@ -1,0 +1,210 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiClient } from "@/shared/api/client";
+import type {
+  AgentConnectionConfigDto,
+  AgentConnectionTestResultDto,
+  AgentProviderMetadataDto,
+  AgentUsageSummaryDto,
+  UpsertAgentConnectionConfigRequest,
+} from "@/shared/api/schema";
+
+export const agentConfigKeys = {
+  all: ["agent-configs"] as const,
+  providers: () => [...agentConfigKeys.all, "providers"] as const,
+  active: () => [...agentConfigKeys.all, "active"] as const,
+  usage: () => [...agentConfigKeys.all, "active-usage"] as const,
+};
+
+export const FALLBACK_AGENT_PROVIDERS: AgentProviderMetadataDto[] = [
+  {
+    providerType: "Antigravity",
+    displayName: "Google Antigravity",
+    vendor: "Google DeepMind",
+    description:
+      "Connect to Google Antigravity IDE / CLI subscription via Cloud Code OAuth (state.vscdb, CLI token, or manual OAuth credentials).",
+    isSupported: true,
+    statusBadge: "Supported",
+  },
+  {
+    providerType: "Claude",
+    displayName: "Anthropic Claude",
+    vendor: "Anthropic",
+    description:
+      "Claude Code & Anthropic Max/Pro subscription integration. Planned for upcoming research phase.",
+    isSupported: false,
+    statusBadge: "Researching",
+  },
+  {
+    providerType: "Cursor",
+    displayName: "Cursor AI",
+    vendor: "Anysphere",
+    description:
+      "Cursor IDE subscription & fast request quota integration. Planned for upcoming research phase.",
+    isSupported: false,
+    statusBadge: "Researching",
+  },
+  {
+    providerType: "GitHubCopilot",
+    displayName: "GitHub Copilot",
+    vendor: "GitHub / Microsoft",
+    description:
+      "GitHub Copilot Enterprise & Pro seat quota integration. Planned for upcoming research phase.",
+    isSupported: false,
+    statusBadge: "Researching",
+  },
+  {
+    providerType: "Codex",
+    displayName: "OpenAI Codex",
+    vendor: "OpenAI",
+    description:
+      "OpenAI Codex CLI & ChatGPT Pro/Plus coding agent integration. Planned for upcoming research phase.",
+    isSupported: false,
+    statusBadge: "Researching",
+  },
+];
+
+export function useSupportedAgentProvidersQuery() {
+  return useQuery({
+    queryKey: agentConfigKeys.providers(),
+    queryFn: async () => {
+      try {
+        return await apiClient.get<AgentProviderMetadataDto[]>(
+          "/api/v1/agent-configs/providers"
+        );
+      } catch {
+        return FALLBACK_AGENT_PROVIDERS;
+      }
+    },
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
+export function useActiveAgentConfigQuery() {
+  return useQuery({
+    queryKey: agentConfigKeys.active(),
+    queryFn: async () => {
+      try {
+        return await apiClient.get<AgentConnectionConfigDto | null>(
+          "/api/v1/agent-configs/active"
+        );
+      } catch {
+        return null;
+      }
+    },
+  });
+}
+
+export function useCreateAgentConfigMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpsertAgentConnectionConfigRequest) =>
+      apiClient.post<
+        AgentConnectionConfigDto,
+        UpsertAgentConnectionConfigRequest
+      >("/api/v1/agent-configs", payload),
+    onSuccess: (created) => {
+      queryClient.setQueryData(agentConfigKeys.active(), created);
+      void queryClient.invalidateQueries({ queryKey: agentConfigKeys.all });
+    },
+  });
+}
+
+export function useUpdateAgentConfigMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: UpsertAgentConnectionConfigRequest;
+    }) =>
+      apiClient.put<
+        AgentConnectionConfigDto,
+        UpsertAgentConnectionConfigRequest
+      >(`/api/v1/agent-configs/${id}`, payload),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(agentConfigKeys.active(), updated);
+      void queryClient.invalidateQueries({ queryKey: agentConfigKeys.all });
+    },
+  });
+}
+
+export function useDeleteAgentConfigMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiClient.delete(`/api/v1/agent-configs/${id}`),
+    onSuccess: () => {
+      queryClient.setQueryData(agentConfigKeys.active(), null);
+      queryClient.setQueryData(agentConfigKeys.usage(), null);
+      void queryClient.invalidateQueries({ queryKey: agentConfigKeys.all });
+    },
+  });
+}
+
+export function useTestSavedAgentConnectionMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiClient.post<AgentConnectionTestResultDto>(
+        `/api/v1/agent-configs/${id}/test`
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: agentConfigKeys.active() });
+      void queryClient.invalidateQueries({ queryKey: agentConfigKeys.usage() });
+    },
+  });
+}
+
+export function useTestPreviewAgentConnectionMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpsertAgentConnectionConfigRequest) =>
+      apiClient.post<
+        AgentConnectionTestResultDto,
+        UpsertAgentConnectionConfigRequest
+      >("/api/v1/agent-configs/test-preview", payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: agentConfigKeys.active() });
+      void queryClient.invalidateQueries({ queryKey: agentConfigKeys.usage() });
+    },
+  });
+}
+
+export function useActiveAgentUsageQuery(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: agentConfigKeys.usage(),
+    queryFn: () =>
+      apiClient.get<AgentUsageSummaryDto>(
+        "/api/v1/agent-configs/active/usage"
+      ),
+    enabled: options?.enabled ?? true,
+    // Recommended 5-15 minute background polling interval from 001-antigravity-usage-checking.md Section 5.2
+    staleTime: 2 * 60 * 1000,
+    refetchInterval: 5 * 60 * 1000,
+    retry: false,
+  });
+}
+
+export function useRefreshActiveAgentUsageMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () =>
+      apiClient.get<AgentUsageSummaryDto>(
+        "/api/v1/agent-configs/active/usage?forceRefresh=true"
+      ),
+    onSuccess: (freshUsage) => {
+      queryClient.setQueryData(agentConfigKeys.usage(), freshUsage);
+      void queryClient.invalidateQueries({ queryKey: agentConfigKeys.active() });
+    },
+  });
+}

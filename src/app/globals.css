@@ -4,10 +4,136 @@
 
 :root {
   color-scheme: dark;
+  --color-primary: #22c55e;
+  --color-primary-hover: #4ade80;
+  --color-primary-deep: #16a34a;
+  --color-primary-ink: #041108;
+  --color-secondary-teal: #2dd4bf;
+  --color-secondary-teal-soft: #5eead4;
+  --color-status-emerald: #4ade80;
+  --color-status-emerald-text: #86efac;
+  --color-status-amber: #facc15;
+  --color-status-amber-text: #fde047;
+  --color-status-red: #ef4444;
+  --color-status-red-bright: #f87171;
+  --color-status-red-text: #fca5a5;
+  --color-node-purple: #c084fc;
+  --color-term-void: #040705;
+  --color-term-bg: #060a08;
+  --color-term-surface: #0d1410;
+  --color-term-elevated: #142019;
+  --color-term-border: #1c2b22;
+  --color-term-control: #2a4033;
+  --color-term-muted: #7f9f8b;
+  --color-term-silver: #a7c4b2;
+  --color-term-text: #d9f0e0;
+  --color-term-bright: #f0fdf4;
 }
 
-body {
-  background-color: #090d16;
-  color: #f1f5f9;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+@layer base {
+  html {
+    background-color: var(--color-term-bg);
+    color: var(--color-term-text);
+  }
+
+  body {
+    background-color: var(--color-term-bg);
+    color: var(--color-term-text);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    caret-color: var(--color-primary-hover);
+  }
+
+  ::selection {
+    background-color: rgba(34, 197, 94, 0.3);
+    color: var(--color-term-bright);
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  /* Precision Phosphor CRT scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-term-control) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--color-term-border);
+    border-radius: 2px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-term-control);
+  }
+}
+
+/* React Flow Terminal CRT alignment */
+.react-flow__controls {
+  box-shadow: none !important;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background-color: var(--color-term-surface) !important;
+  border-bottom: 1px solid var(--color-term-border) !important;
+  color: var(--color-term-silver) !important;
+  fill: var(--color-term-silver) !important;
+  transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.react-flow__controls-button:hover {
+  background-color: var(--color-term-elevated) !important;
+  color: var(--color-primary-hover) !important;
+  fill: var(--color-primary-hover) !important;
+}
+
+.react-flow__attribution {
+  background: rgba(13, 20, 16, 0.9) !important;
+  color: var(--color-term-muted) !important;
+  border-top: 1px solid var(--color-term-border);
+  border-left: 1px solid var(--color-term-border);
+  border-top-left-radius: 4px;
+}
+
+.react-flow__attribution a {
+  color: var(--color-term-muted) !important;
+}
+
+.react-flow__edge-textbg {
+  fill: var(--color-term-surface) !important;
+  stroke: var(--color-term-control);
+  stroke-width: 1px;
+  rx: 2px;
+  ry: 2px;
+}
+
+.react-flow__edge-text {
+  fill: var(--color-term-text) !important;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.react-flow__edge-path {
+  stroke: var(--color-term-control);
+  stroke-width: 1.5px;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--color-primary);
 }

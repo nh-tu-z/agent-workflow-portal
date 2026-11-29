@@ -7,9 +7,11 @@ export default function PortalGroupLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-950">
+    <div className="flex h-screen flex-col overflow-hidden bg-term-bg lg:flex-row">
       <PortalSidebar />
-      <main className="flex-1 overflow-y-auto px-8 py-7">{children}</main>
+      <main className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+        <div className="mx-auto w-full max-w-7xl">{children}</div>
+      </main>
     </div>
   );
 }

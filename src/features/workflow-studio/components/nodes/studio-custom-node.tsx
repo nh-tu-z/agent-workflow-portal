@@ -34,66 +34,82 @@ function StudioCustomNodeComponent({
   return (
     <div
       className={cn(
-        "w-64 rounded-xl border bg-slate-900/95 p-3.5 text-slate-100 shadow-lg transition-all",
+        "w-64 rounded-lg border bg-term-surface p-3.5 text-term-text shadow-lg shadow-black/50 transition-all duration-150",
         selected
-          ? "border-blue-500 ring-2 ring-blue-500/30"
-          : "border-slate-700/90",
+          ? "border-phosphor ring-2 ring-emerald-500/30"
+          : "border-term-control hover:border-phosphor/60",
         status === "Running" &&
-          "border-amber-400 ring-2 ring-amber-400/30 shadow-amber-500/10",
-        status === "Succeeded" && "border-emerald-500/80"
+          "border-yellow-400 ring-2 ring-yellow-400/30 shadow-yellow-500/10",
+        status === "Succeeded" && "border-phosphor-bright"
       )}
     >
       {data.nodeType !== "Trigger" && (
         <Handle
           type="target"
           position={Position.Left}
-          className="!h-3 !w-3 !border-2 !border-slate-950 !bg-blue-400"
+          className="!h-3 !w-3 !border-2 !border-term-bg !bg-phosphor-bright"
         />
       )}
 
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
           <div
             className={cn(
-              "flex h-7 w-7 items-center justify-center rounded-lg text-xs",
-              data.nodeType === "Trigger" && "bg-emerald-500/15 text-emerald-400",
-              data.nodeType === "Agent" && "bg-blue-500/15 text-blue-400",
-              data.nodeType === "Condition" && "bg-amber-500/15 text-amber-400",
-              data.nodeType === "Output" && "bg-purple-500/15 text-purple-400"
+              "flex h-7 w-7 shrink-0 items-center justify-center rounded-md border",
+              data.nodeType === "Trigger" &&
+                "border-emerald-500/35 bg-emerald-500/15 text-phosphor-bright",
+              data.nodeType === "Agent" &&
+                "border-teal-400/35 bg-teal-400/15 text-tealSig",
+              data.nodeType === "Condition" &&
+                "border-yellow-400/35 bg-yellow-400/15 text-yellow-400",
+              data.nodeType === "Tool" &&
+                "border-teal-400/35 bg-teal-400/15 text-tealSig",
+              data.nodeType === "Output" &&
+                "border-purple-400/35 bg-purple-500/15 text-purple-400"
             )}
           >
             <Icon className="h-4 w-4" />
           </div>
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="min-w-0">
+            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-term-muted">
               {data.nodeType}
             </p>
-            <h4 className="text-xs font-semibold text-white">{data.label}</h4>
+            <h4 className="truncate font-mono text-xs font-semibold text-term-bright">
+              {data.label}
+            </h4>
           </div>
         </div>
 
         {status === "Running" && (
-          <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+          <Loader2
+            aria-label="Node running"
+            className="h-4 w-4 shrink-0 animate-spin text-yellow-400"
+          />
         )}
         {status === "Succeeded" && (
-          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+          <CheckCircle2
+            aria-label="Node succeeded"
+            className="h-4 w-4 shrink-0 text-phosphor-bright"
+          />
         )}
       </div>
 
       {data.promptTemplate && (
-        <p className="mt-2 line-clamp-2 rounded bg-slate-950/80 px-2 py-1.5 font-mono text-[11px] text-slate-300">
-          {data.promptTemplate}
-        </p>
+        <div className="mt-2.5 rounded-sm border border-term-border bg-term-void px-2.5 py-1.5">
+          <p className="line-clamp-2 font-mono text-xs leading-relaxed text-term-silver">
+            {data.promptTemplate}
+          </p>
+        </div>
       )}
 
       {telemetry && telemetry.status !== "Idle" && (
-        <div className="mt-2.5 border-t border-slate-800 pt-2">
-          <div className="flex items-center justify-between text-[10px] text-slate-400">
-            <span>Live Telemetry</span>
+        <div className="mt-2.5 border-t border-term-border pt-2">
+          <div className="flex items-center justify-between font-mono text-xs tabular-nums text-term-muted">
+            <span>LIVE_TELEMETRY</span>
             <span>{formatDuration(telemetry.durationMs)}</span>
           </div>
           {telemetry.outputText && (
-            <p className="mt-1 line-clamp-2 font-mono text-[10px] text-emerald-300">
+            <p className="mt-1 line-clamp-2 font-mono text-xs leading-relaxed text-phosphor-soft">
               {telemetry.outputText}
             </p>
           )}
@@ -104,7 +120,7 @@ function StudioCustomNodeComponent({
         <Handle
           type="source"
           position={Position.Right}
-          className="!h-3 !w-3 !border-2 !border-slate-950 !bg-indigo-400"
+          className="!h-3 !w-3 !border-2 !border-term-bg !bg-tealSig"
         />
       )}
     </div>

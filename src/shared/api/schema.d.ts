@@ -167,3 +167,102 @@ export interface ExecutionStreamEventDto {
   durationMs?: number | null;
   timestampUtc: string;
 }
+
+// ============================================================================
+// Phase 002: AI Agent Account Connection Config & Antigravity Usage Limit DTOs
+// ============================================================================
+
+export type AiAgentProviderType =
+  | "Antigravity"
+  | "Claude"
+  | "Cursor"
+  | "GitHubCopilot"
+  | "Codex";
+
+export type CredentialSourceType =
+  | "AutoLocalDetect"
+  | "CustomLocalFile"
+  | "ManualToken";
+
+export type AgentConnectionStatus =
+  | "Untested"
+  | "Connected"
+  | "Failed"
+  | "TokenExpired";
+
+export interface AgentProviderMetadataDto {
+  providerType: AiAgentProviderType;
+  displayName: string;
+  vendor: string;
+  description: string;
+  isSupported: boolean;
+  statusBadge: string;
+}
+
+export interface AgentConnectionConfigDto {
+  id: string;
+  displayName: string;
+  providerType: AiAgentProviderType;
+  credentialSource: CredentialSourceType;
+  localCredentialPath?: string | null;
+  hasAccessToken: boolean;
+  maskedAccessToken?: string | null;
+  hasRefreshToken: boolean;
+  maskedRefreshToken?: string | null;
+  accessTokenExpiryUtc?: string | null;
+  oauthClientId?: string | null;
+  gcpProjectId: string;
+  userAgentHeader: string;
+  connectionStatus: AgentConnectionStatus;
+  lastTestedAtUtc?: string | null;
+  lastErrorMessage?: string | null;
+  isActive: boolean;
+  createdAtUtc: string;
+  updatedAtUtc?: string | null;
+}
+
+export interface UpsertAgentConnectionConfigRequest {
+  displayName: string;
+  providerType: AiAgentProviderType;
+  credentialSource: CredentialSourceType;
+  localCredentialPath?: string | null;
+  accessToken?: string | null;
+  refreshToken?: string | null;
+  oauthClientId?: string | null;
+  oauthClientSecret?: string | null;
+  gcpProjectId?: string | null;
+  userAgentHeader?: string | null;
+}
+
+export interface AgentModelQuotaDto {
+  modelId: string;
+  displayName: string;
+  remainingFraction: number;
+  remainingPercentage: number;
+  isExhausted: boolean;
+  resetTimeUtc?: string | null;
+}
+
+export interface AgentConnectionTestResultDto {
+  isConnected: boolean;
+  providerType: AiAgentProviderType;
+  credentialSourceUsed: CredentialSourceType;
+  detectedCredentialLocation?: string | null;
+  message: string;
+  testedAtUtc: string;
+  modelsQuota: AgentModelQuotaDto[];
+}
+
+export interface AgentUsageSummaryDto {
+  configId: string;
+  displayName: string;
+  providerType: AiAgentProviderType;
+  connectionStatus: AgentConnectionStatus;
+  credentialLocation?: string | null;
+  lastSyncedAtUtc?: string | null;
+  totalModelsCount: number;
+  availableModelsCount: number;
+  exhaustedModelsCount: number;
+  averageRemainingPercentage: number;
+  models: AgentModelQuotaDto[];
+}

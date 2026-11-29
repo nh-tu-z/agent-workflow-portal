@@ -13,8 +13,44 @@ import {
 import { useAgentsListQuery } from "@/features/agents/api/agent-queries";
 import { useWorkflowsListQuery } from "@/features/workflows/api/workflow-queries";
 import { useWorkflowRunsListQuery } from "@/features/executions/api/execution-queries";
+import { ActiveAgentUsageOverviewCard } from "@/features/agent-config/components/active-agent-usage-overview-card";
 import { Badge, Button, Card } from "@/shared/ui/primitives";
 import { env } from "@/shared/config/env";
+
+const backendPatterns = [
+  {
+    title: "Pragmatic Clean Architecture + Vertical Slices",
+    detail:
+      "Rich Domain DAG cycle detection with self-contained CQRS feature handlers.",
+  },
+  {
+    title: "REPR Minimal APIs + RFC 9457 ProblemDetails",
+    detail: "Strongly-typed endpoints with standardized error contracts.",
+  },
+  {
+    title: "Bounded Channel Execution Engine + SSE",
+    detail:
+      "Background worker processes queued runs and streams node telemetry over HTTP SSE.",
+  },
+];
+
+const frontendPatterns = [
+  {
+    title: "Feature-Sliced / Bulletproof React",
+    detail: "Strict unidirectional imports across ",
+    code: "app -> features -> shared",
+  },
+  {
+    title: "Isolated Zustand Canvas Store",
+    detail:
+      "Atomic node telemetry selectors prevent full-canvas re-renders during live token streaming.",
+  },
+  {
+    title: "TanStack Query v5 + Query Key Factories",
+    detail:
+      "Centralized REST client with RFC 9457 error normalization and Auth Interceptor Seam.",
+  },
+];
 
 export default function PortalDashboardPage() {
   const { data: agents = [] } = useAgentsListQuery();
@@ -26,18 +62,19 @@ export default function PortalDashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <Badge variant="info">Phase 001 Scaffolding Active</Badge>
-            <Badge variant="success">REST + SSE Telemetry Ready</Badge>
+      {/* Control Plane Header — heading leads without kicker eyebrow */}
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-term-border pb-6">
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-mono text-2xl font-bold tracking-tight text-term-bright">
+              Agent Workflow Control Plane
+            </h1>
+            <Badge variant="info">PHASE_001</Badge>
+            <Badge variant="success">REST + SSE READY</Badge>
           </div>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-white">
-            Agent Workflow Control Plane
-          </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="text-sm text-term-muted">
             Connected to .NET Orchestrator Engine at{" "}
-            <code className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-xs text-blue-400">
+            <code className="rounded-sm border border-term-border bg-term-void px-1.5 py-0.5 font-mono text-xs text-phosphor-bright">
               {env.NEXT_PUBLIC_API_BASE_URL}
             </code>
           </p>
@@ -45,113 +82,144 @@ export default function PortalDashboardPage() {
 
         <Link href={`/workflows/${primaryWorkflowId}/studio`}>
           <Button>
-            <span>Launch Visual Workflow Studio</span>
+            <span>Launch Visual Studio</span>
             <ArrowUpRight className="h-4 w-4" />
           </Button>
         </Link>
-      </div>
+      </header>
 
-      {/* KPI Metrics Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Registered AI Agents</span>
-            <Bot className="h-4 w-4 text-blue-400" />
+      {/* Unified Instrument Telemetry Strip */}
+      <section aria-label="Control plane metrics">
+        <div className="grid gap-px overflow-hidden rounded-lg border border-term-border bg-term-border sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-col bg-term-surface p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-term-muted">
+                Registered Agents
+              </span>
+              <Bot className="h-4 w-4 text-phosphor-bright" />
+            </div>
+            <p className="mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight text-term-bright">
+              {agents.length}
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-term-muted">
+              Multi-provider specialists (OpenAI, Anthropic, Google)
+            </p>
           </div>
-          <p className="text-2xl font-bold text-white">{agents.length}</p>
-          <p className="text-xs text-slate-400">
-            Multi-provider specialists (OpenAI, Anthropic, Google)
-          </p>
-        </Card>
 
-        <Card className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Active Workflow DAGs</span>
-            <GitBranch className="h-4 w-4 text-indigo-400" />
+          <div className="flex flex-col bg-term-surface p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-term-muted">
+                Active Workflow DAGs
+              </span>
+              <GitBranch className="h-4 w-4 text-tealSig" />
+            </div>
+            <p className="mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight text-term-bright">
+              {workflows.length}
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-term-muted">
+              Cycle-checked topological execution graphs
+            </p>
           </div>
-          <p className="text-2xl font-bold text-white">{workflows.length}</p>
-          <p className="text-xs text-slate-400">
-            Cycle-checked topological execution graphs
-          </p>
-        </Card>
 
-        <Card className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Recorded Execution Runs</span>
-            <Activity className="h-4 w-4 text-emerald-400" />
+          <div className="flex flex-col bg-term-surface p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-term-muted">
+                Execution Runs
+              </span>
+              <Activity className="h-4 w-4 text-term-silver" />
+            </div>
+            <p className="mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight text-term-bright">
+              {runs.length}
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-term-muted">
+              Real-time producer-consumer channel worker
+            </p>
           </div>
-          <p className="text-2xl font-bold text-white">{runs.length}</p>
-          <p className="text-xs text-slate-400">
-            Real-time producer-consumer channel worker
-          </p>
-        </Card>
 
-        <Card className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Architecture & Security</span>
-            <ShieldCheck className="h-4 w-4 text-amber-400" />
+          <div className="flex flex-col bg-term-surface p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-term-muted">
+                Architecture
+              </span>
+              <ShieldCheck className="h-4 w-4 text-term-silver" />
+            </div>
+            <p className="mt-3 flex min-h-8 items-center font-mono text-base font-semibold tracking-tight text-term-bright">
+              Clean + VSA + FSD
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-term-muted">
+              No-Auth Seam ready for Phase 002 JWT/OAuth
+            </p>
           </div>
-          <p className="text-lg font-bold text-white">Clean + VSA + FSD</p>
-          <p className="text-xs text-slate-400">
-            No-Auth Seam ready for Phase 002 JWT/OAuth
-          </p>
-        </Card>
-      </div>
+        </div>
+      </section>
 
-      {/* Architectural Highlights & Quick Actions */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* Connected AI Agent Subscription Usage & Quota Limits Section */}
+      <ActiveAgentUsageOverviewCard />
+
+      {/* Architectural Highlights */}
+      <section
+        aria-label="System architecture patterns"
+        className="grid gap-6 lg:grid-cols-2"
+      >
         <Card className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-blue-400" />
-              <h2 className="text-sm font-semibold text-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-term-border pb-3.5">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-md border border-emerald-500/35 bg-emerald-500/10 text-phosphor-bright">
+                <Cpu className="h-4 w-4" />
+              </div>
+              <h2 className="font-mono text-sm font-semibold text-term-bright">
                 Backend (.NET Orchestrator) Patterns
               </h2>
             </div>
-            <Badge variant="info">.NET + Aspire</Badge>
+            <Badge variant="info">.NET + ASPIRE</Badge>
           </div>
-          <ul className="space-y-2 text-xs leading-relaxed text-slate-300">
-            <li>
-              • <strong>Pragmatic Clean Architecture + Vertical Slices</strong>:
-              Rich Domain DAG cycle detection with self-contained CQRS feature handlers.
-            </li>
-            <li>
-              • <strong>REPR Minimal APIs + RFC 9457 ProblemDetails</strong>:
-              Strongly-typed endpoints with standardized error contracts.
-            </li>
-            <li>
-              • <strong>Bounded Channel Execution Engine + SSE</strong>:
-              Background worker processes queued runs and streams node telemetry over HTTP SSE.
-            </li>
-          </ul>
+
+          <dl className="divide-y divide-term-border">
+            {backendPatterns.map((item) => (
+              <div key={item.title} className="py-3 first:pt-0 last:pb-0">
+                <dt className="text-xs font-semibold text-term-text">
+                  {item.title}
+                </dt>
+                <dd className="mt-1 text-xs leading-relaxed text-term-muted">
+                  {item.detail}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </Card>
 
         <Card className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-indigo-400" />
-              <h2 className="text-sm font-semibold text-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-term-border pb-3.5">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-md border border-teal-400/35 bg-teal-400/10 text-tealSig">
+                <Layers className="h-4 w-4" />
+              </div>
+              <h2 className="font-mono text-sm font-semibold text-term-bright">
                 Frontend (Next.js Portal) Patterns
               </h2>
             </div>
-            <Badge variant="info">App Router + React Flow</Badge>
+            <Badge variant="info">APP ROUTER + FLOW</Badge>
           </div>
-          <ul className="space-y-2 text-xs leading-relaxed text-slate-300">
-            <li>
-              • <strong>Feature-Sliced / Bulletproof React</strong>: Strict
-              unidirectional imports (<code className="text-blue-400">app → features → shared</code>).
-            </li>
-            <li>
-              • <strong>Isolated Zustand Canvas Store</strong>: Atomic node
-              telemetry selectors prevent full-canvas re-renders during live token streaming.
-            </li>
-            <li>
-              • <strong>TanStack Query v5 + Query Key Factories</strong>:
-              Centralized REST client with RFC 9457 error normalization and Auth Interceptor Seam.
-            </li>
-          </ul>
+
+          <dl className="divide-y divide-term-border">
+            {frontendPatterns.map((item) => (
+              <div key={item.title} className="py-3 first:pt-0 last:pb-0">
+                <dt className="text-xs font-semibold text-term-text">
+                  {item.title}
+                </dt>
+                <dd className="mt-1 text-xs leading-relaxed text-term-muted">
+                  {item.detail}
+                  {item.code && (
+                    <code className="rounded-sm border border-term-border bg-term-void px-1.5 py-0.5 font-mono text-xs text-phosphor-bright">
+                      {item.code}
+                    </code>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </Card>
-      </div>
+      </section>
     </div>
   );
 }

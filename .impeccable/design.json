@@ -1,0 +1,555 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T03:30:00.000Z",
+  "title": "Design System: Agent Workflow Portal",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Phosphor Emerald",
+        "canonical": "#22c55e",
+        "tonalRamp": [
+          "oklch(22% 0.06 145)",
+          "oklch(34% 0.10 145)",
+          "oklch(48% 0.14 145)",
+          "oklch(62% 0.18 145)",
+          "oklch(72% 0.19 145)",
+          "oklch(82% 0.14 145)",
+          "oklch(90% 0.08 145)",
+          "oklch(96% 0.03 145)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Bright Phosphor",
+        "canonical": "#4ade80",
+        "tonalRamp": [
+          "oklch(22% 0.06 146)",
+          "oklch(35% 0.10 146)",
+          "oklch(50% 0.15 146)",
+          "oklch(64% 0.18 146)",
+          "oklch(79% 0.18 146)",
+          "oklch(86% 0.13 146)",
+          "oklch(92% 0.07 146)",
+          "oklch(97% 0.02 146)"
+        ]
+      },
+      "primary-deep": {
+        "role": "primary",
+        "displayName": "Deep Phosphor",
+        "canonical": "#16a34a",
+        "tonalRamp": [
+          "oklch(20% 0.06 145)",
+          "oklch(32% 0.10 145)",
+          "oklch(45% 0.14 145)",
+          "oklch(58% 0.16 145)",
+          "oklch(68% 0.16 145)",
+          "oklch(79% 0.12 145)",
+          "oklch(89% 0.06 145)",
+          "oklch(96% 0.02 145)"
+        ]
+      },
+      "primary-ink": {
+        "role": "neutral",
+        "displayName": "Terminal Ink",
+        "canonical": "#041108",
+        "tonalRamp": [
+          "#041108",
+          "#0a1f11",
+          "#13331e",
+          "#1f4d2f",
+          "#326b46",
+          "#528c66",
+          "#86b897",
+          "#d9f0e0"
+        ]
+      },
+      "secondary-teal": {
+        "role": "secondary",
+        "displayName": "Teal Signal",
+        "canonical": "#2dd4bf",
+        "tonalRamp": [
+          "oklch(22% 0.05 180)",
+          "oklch(34% 0.08 180)",
+          "oklch(48% 0.11 180)",
+          "oklch(64% 0.13 180)",
+          "oklch(78% 0.13 180)",
+          "oklch(85% 0.10 180)",
+          "oklch(91% 0.05 180)",
+          "oklch(96% 0.02 180)"
+        ]
+      },
+      "secondary-teal-soft": {
+        "role": "secondary",
+        "displayName": "Soft Teal",
+        "canonical": "#5eead4",
+        "tonalRamp": [
+          "oklch(22% 0.05 178)",
+          "oklch(35% 0.08 178)",
+          "oklch(50% 0.10 178)",
+          "oklch(66% 0.12 178)",
+          "oklch(82% 0.12 178)",
+          "oklch(88% 0.09 178)",
+          "oklch(93% 0.05 178)",
+          "oklch(97% 0.02 178)"
+        ]
+      },
+      "status-emerald": {
+        "role": "tertiary",
+        "displayName": "Telemetry Emerald",
+        "canonical": "#4ade80",
+        "tonalRamp": [
+          "oklch(22% 0.06 146)",
+          "oklch(35% 0.10 146)",
+          "oklch(50% 0.15 146)",
+          "oklch(64% 0.18 146)",
+          "oklch(79% 0.18 146)",
+          "oklch(86% 0.13 146)",
+          "oklch(92% 0.07 146)",
+          "oklch(97% 0.02 146)"
+        ]
+      },
+      "status-emerald-text": {
+        "role": "tertiary",
+        "displayName": "Phosphor Mint",
+        "canonical": "#86efac",
+        "tonalRamp": [
+          "oklch(22% 0.05 148)",
+          "oklch(36% 0.08 148)",
+          "oklch(52% 0.12 148)",
+          "oklch(68% 0.14 148)",
+          "oklch(82% 0.13 148)",
+          "oklch(88% 0.10 148)",
+          "oklch(93% 0.05 148)",
+          "oklch(97% 0.02 148)"
+        ]
+      },
+      "status-amber": {
+        "role": "tertiary",
+        "displayName": "Amber Phosphor",
+        "canonical": "#facc15",
+        "tonalRamp": [
+          "oklch(24% 0.05 94)",
+          "oklch(38% 0.09 94)",
+          "oklch(54% 0.13 94)",
+          "oklch(70% 0.16 94)",
+          "oklch(86% 0.17 94)",
+          "oklch(90% 0.13 94)",
+          "oklch(94% 0.07 94)",
+          "oklch(98% 0.03 94)"
+        ]
+      },
+      "status-amber-text": {
+        "role": "tertiary",
+        "displayName": "Amber Readout",
+        "canonical": "#fde047",
+        "tonalRamp": [
+          "oklch(24% 0.05 96)",
+          "oklch(38% 0.09 96)",
+          "oklch(54% 0.13 96)",
+          "oklch(72% 0.15 96)",
+          "oklch(88% 0.16 96)",
+          "oklch(92% 0.12 96)",
+          "oklch(95% 0.06 96)",
+          "oklch(98% 0.02 96)"
+        ]
+      },
+      "status-red": {
+        "role": "tertiary",
+        "displayName": "Fault Red",
+        "canonical": "#ef4444",
+        "tonalRamp": [
+          "oklch(22% 0.07 26)",
+          "oklch(34% 0.13 26)",
+          "oklch(48% 0.18 26)",
+          "oklch(63% 0.21 26)",
+          "oklch(72% 0.16 26)",
+          "oklch(81% 0.11 26)",
+          "oklch(89% 0.06 26)",
+          "oklch(96% 0.02 26)"
+        ]
+      },
+      "status-red-bright": {
+        "role": "tertiary",
+        "displayName": "Red Bright",
+        "canonical": "#f87171",
+        "tonalRamp": [
+          "oklch(22% 0.06 25)",
+          "oklch(35% 0.11 25)",
+          "oklch(50% 0.15 25)",
+          "oklch(64% 0.17 25)",
+          "oklch(74% 0.14 25)",
+          "oklch(82% 0.10 25)",
+          "oklch(90% 0.05 25)",
+          "oklch(96% 0.02 25)"
+        ]
+      },
+      "status-red-text": {
+        "role": "tertiary",
+        "displayName": "Red Readout",
+        "canonical": "#fca5a5",
+        "tonalRamp": [
+          "oklch(22% 0.05 24)",
+          "oklch(36% 0.09 24)",
+          "oklch(52% 0.12 24)",
+          "oklch(68% 0.13 24)",
+          "oklch(80% 0.11 24)",
+          "oklch(86% 0.08 24)",
+          "oklch(92% 0.04 24)",
+          "oklch(97% 0.02 24)"
+        ]
+      },
+      "node-purple": {
+        "role": "tertiary",
+        "displayName": "Terminal Violet",
+        "canonical": "#c084fc",
+        "tonalRamp": [
+          "oklch(22% 0.08 304)",
+          "oklch(34% 0.12 304)",
+          "oklch(48% 0.17 304)",
+          "oklch(62% 0.19 304)",
+          "oklch(72% 0.17 304)",
+          "oklch(81% 0.12 304)",
+          "oklch(89% 0.06 304)",
+          "oklch(96% 0.02 304)"
+        ]
+      },
+      "term-void": {
+        "role": "neutral",
+        "displayName": "Deep CRT Well",
+        "canonical": "#040705",
+        "tonalRamp": [
+          "#040705",
+          "#060a08",
+          "#0d1410",
+          "#142019",
+          "#1c2b22",
+          "#2a4033",
+          "#7f9f8b",
+          "#d9f0e0"
+        ]
+      },
+      "term-bg": {
+        "role": "neutral",
+        "displayName": "Carbon Terminal Ground",
+        "canonical": "#060a08",
+        "tonalRamp": [
+          "#040705",
+          "#060a08",
+          "#0d1410",
+          "#142019",
+          "#1c2b22",
+          "#2a4033",
+          "#7f9f8b",
+          "#d9f0e0"
+        ]
+      },
+      "term-surface": {
+        "role": "neutral",
+        "displayName": "CRT Console Surface",
+        "canonical": "#0d1410",
+        "tonalRamp": [
+          "#040705",
+          "#060a08",
+          "#0d1410",
+          "#142019",
+          "#1c2b22",
+          "#2a4033",
+          "#a7c4b2",
+          "#f0fdf4"
+        ]
+      },
+      "term-elevated": {
+        "role": "neutral",
+        "displayName": "Elevated Terminal Surface",
+        "canonical": "#142019",
+        "tonalRamp": [
+          "#040705",
+          "#060a08",
+          "#0d1410",
+          "#142019",
+          "#1c2b22",
+          "#2a4033",
+          "#a7c4b2",
+          "#f0fdf4"
+        ]
+      },
+      "term-border": {
+        "role": "neutral",
+        "displayName": "Terminal Gridline",
+        "canonical": "#1c2b22",
+        "tonalRamp": [
+          "#060a08",
+          "#0d1410",
+          "#142019",
+          "#1c2b22",
+          "#2a4033",
+          "#4a6b57",
+          "#a7c4b2",
+          "#f0fdf4"
+        ]
+      },
+      "term-control": {
+        "role": "neutral",
+        "displayName": "Tactile Wireframe",
+        "canonical": "#2a4033",
+        "tonalRamp": [
+          "#060a08",
+          "#0d1410",
+          "#142019",
+          "#1c2b22",
+          "#2a4033",
+          "#4a6b57",
+          "#a7c4b2",
+          "#f0fdf4"
+        ]
+      },
+      "term-muted": {
+        "role": "neutral",
+        "displayName": "Muted Phosphor",
+        "canonical": "#7f9f8b",
+        "tonalRamp": [
+          "#0d1410",
+          "#1c2b22",
+          "#2a4033",
+          "#4a6b57",
+          "#7f9f8b",
+          "#a7c4b2",
+          "#d9f0e0",
+          "#f0fdf4"
+        ]
+      },
+      "term-silver": {
+        "role": "neutral",
+        "displayName": "Soft Phosphor",
+        "canonical": "#a7c4b2",
+        "tonalRamp": [
+          "#0d1410",
+          "#1c2b22",
+          "#2a4033",
+          "#4a6b57",
+          "#7f9f8b",
+          "#a7c4b2",
+          "#d9f0e0",
+          "#f0fdf4"
+        ]
+      },
+      "term-text": {
+        "role": "neutral",
+        "displayName": "Terminal Mint-White",
+        "canonical": "#d9f0e0",
+        "tonalRamp": [
+          "#0d1410",
+          "#1c2b22",
+          "#2a4033",
+          "#4a6b57",
+          "#7f9f8b",
+          "#a7c4b2",
+          "#d9f0e0",
+          "#f0fdf4"
+        ]
+      },
+      "term-bright": {
+        "role": "neutral",
+        "displayName": "Phosphor White",
+        "canonical": "#f0fdf4",
+        "tonalRamp": [
+          "#0d1410",
+          "#1c2b22",
+          "#2a4033",
+          "#4a6b57",
+          "#7f9f8b",
+          "#a7c4b2",
+          "#d9f0e0",
+          "#f0fdf4"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "JetBrains Mono page titles and tabular KPI counters."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "JetBrains Mono card headers, workflow names, and section titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "IBM Plex Sans descriptions, helper copy, and form input text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "JetBrains Mono uppercase overlines, status tags, and form labels."
+      },
+      "mono": {
+        "displayName": "Monospace Telemetry",
+        "purpose": "Endpoints, model IDs, Run IDs, file paths, prompts, JSON payloads, and SSE logs."
+      }
+    },
+    "shadows": [
+      {
+        "name": "primary-action",
+        "value": "0 1px 2px 0 rgba(2, 44, 34, 0.6)",
+        "purpose": "Subtle grounding beneath primary Phosphor Emerald buttons."
+      },
+      {
+        "name": "studio-node",
+        "value": "0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.4)",
+        "purpose": "Structural lift separating draggable DAG nodes from the React Flow canvas."
+      },
+      {
+        "name": "ring-active",
+        "value": "0 0 0 2px rgba(34, 197, 94, 0.3)",
+        "purpose": "Selected DAG node halo."
+      },
+      {
+        "name": "ring-running",
+        "value": "0 0 0 2px rgba(250, 204, 21, 0.3), 0 10px 15px -3px rgba(234, 179, 8, 0.1)",
+        "purpose": "Live execution ring on an actively running DAG node."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-colors",
+        "value": "color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Instant tactile hover and active feedback on controls, nav links, and tabs."
+      },
+      {
+        "name": "quota-bar",
+        "value": "width 300ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Smooth percentage updates on sharp terminal quota bars."
+      },
+      {
+        "name": "spinner-active",
+        "value": "spin 1s linear infinite",
+        "purpose": "Active connection tests, quota refreshes, and running DAG nodes."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-contrast Phosphor Emerald CTA paired with Terminal Ink monospace text.",
+      "html": "<button class=\"ds-btn-primary\"><span>Launch Visual Studio</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/></svg></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; border: none; border-radius: 6px; background: #22c55e; color: #041108; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms; } .ds-btn-primary:hover { background: #4ade80; } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px #060a08, 0 0 0 4px #22c55e; } .ds-btn-primary:active { background: #16a34a; }"
+    },
+    {
+      "name": "Secondary & Outline Buttons",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Wireframe terminal controls for Studio node insertion, saving DAGs, and configuration links.",
+      "html": "<div class=\"ds-btn-row\"><button class=\"ds-btn-secondary\">+ Agent</button><button class=\"ds-btn-outline\">Save DAG</button><button class=\"ds-btn-ghost\">Config</button></div>",
+      "css": ".ds-btn-row { display: inline-flex; align-items: center; gap: 8px; } .ds-btn-secondary, .ds-btn-outline, .ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 500; cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; } .ds-btn-secondary { border: 1px solid #1c2b22; background: #142019; color: #d9f0e0; } .ds-btn-secondary:hover { border-color: #2a4033; background: rgba(42, 64, 51, 0.7); color: #f0fdf4; } .ds-btn-outline { border: 1px solid #2a4033; background: transparent; color: #d9f0e0; } .ds-btn-outline:hover { border-color: rgba(34, 197, 94, 0.6); background: #142019; color: #f0fdf4; } .ds-btn-ghost { border: none; background: transparent; color: #a7c4b2; } .ds-btn-ghost:hover { background: #142019; color: #f0fdf4; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Fault Red confirmation control reserved for destructive actions.",
+      "html": "<button class=\"ds-btn-danger\"><span>Delete Config</span></button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; border: none; border-radius: 6px; background: rgba(220, 38, 38, 0.9); color: #ffffff; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms; } .ds-btn-danger:hover { background: #ef4444; }"
+    },
+    {
+      "name": "Terminal Status Badges",
+      "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Crisp 4px-radius monospace tags encoding operational status and connection state.",
+      "html": "<div class=\"ds-badge-row\"><span class=\"ds-badge ds-badge-info\">PHASE_001</span><span class=\"ds-badge ds-badge-success\">REST + SSE READY</span><span class=\"ds-badge ds-badge-warning\">20% LEFT</span><span class=\"ds-badge ds-badge-danger\">EXHAUSTED</span><span class=\"ds-badge ds-badge-default\">NOT_CONFIGURED</span></div>",
+      "css": ".ds-badge-row { display: inline-flex; flex-wrap: wrap; gap: 8px; } .ds-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; border: 1px solid; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 500; line-height: 1.33; } .ds-badge-default { border-color: #2a4033; background: #142019; color: #a7c4b2; } .ds-badge-info { border-color: rgba(45, 212, 191, 0.35); background: rgba(45, 212, 191, 0.1); color: #5eead4; } .ds-badge-success { border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.1); color: #86efac; } .ds-badge-warning { border-color: rgba(250, 204, 21, 0.35); background: rgba(250, 204, 21, 0.1); color: #fde047; } .ds-badge-danger { border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.1); color: #fca5a5; }"
+    },
+    {
+      "name": "Control Plane Telemetry Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat CRT Console Surface panel bounded by a crisp 1px Terminal Gridline wireframe.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-head\"><span>ACTIVE WORKFLOW DAGS</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2dd4bf\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"6\" x2=\"6\" y1=\"3\" y2=\"15\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg></div><p class=\"ds-card-kpi\">12</p><p class=\"ds-card-sub\">Cycle-checked topological execution graphs</p></div>",
+      "css": ".ds-card { width: 260px; padding: 20px; border-radius: 8px; border: 1px solid #1c2b22; background: #0d1410; font-family: ui-sans-serif, system-ui, sans-serif; transition: border-color 150ms; } .ds-card:hover { border-color: #2a4033; } .ds-card-head { display: flex; align-items: center; justify-content: space-between; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.05em; color: #7f9f8b; } .ds-card-kpi { margin: 10px 0 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 24px; font-weight: 700; color: #f0fdf4; } .ds-card-sub { margin: 0; font-size: 12px; color: #7f9f8b; }"
+    },
+    {
+      "name": "Recessed Terminal Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Deep CRT Well input that highlights with a crisp Phosphor Emerald focus ring.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-gcp\">Cloud Code Project ID</label><input id=\"ds-gcp\" class=\"ds-input\" type=\"text\" value=\"aicode-consumers\" placeholder=\"aicode-consumers\" /></div>",
+      "css": ".ds-field { width: 280px; } .ds-field-label { display: block; margin-bottom: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 500; color: #a7c4b2; } .ds-input { width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #2a4033; background: #040705; color: #f0fdf4; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; transition: border-color 150ms, box-shadow 150ms; } .ds-input::placeholder { color: #7f9f8b; } .ds-input:focus { outline: none; border-color: #22c55e; box-shadow: 0 0 0 1px #22c55e; }"
+    },
+    {
+      "name": "Portal Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Deep CRT Well navigation list with Phosphor Emerald active highlight and chevron prompt.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-link ds-nav-active\" href=\"#\"><span>Overview</span><span class=\"ds-chev\">&gt;</span></a><a class=\"ds-nav-link\" href=\"#\"><span>AI Agents</span></a><a class=\"ds-nav-link\" href=\"#\"><span>Workflows &amp; Studio</span></a></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 4px; width: 232px; padding: 12px; border-radius: 8px; border: 1px solid #1c2b22; background: #040705; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; } .ds-nav-link { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 6px; border: 1px solid transparent; color: #7f9f8b; font-size: 14px; font-weight: 500; text-decoration: none; transition: background-color 150ms, border-color 150ms, color 150ms; } .ds-nav-link:hover { border-color: #1c2b22; background: #0d1410; color: #d9f0e0; } .ds-nav-active { border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.12); color: #4ade80; } .ds-chev { color: #22c55e; }"
+    },
+    {
+      "name": "Studio Custom DAG Node",
+      "kind": "custom",
+      "refersTo": "studio-node",
+      "description": "Floating 256px terminal DAG node with Teal/Emerald handles, recessed prompt well, and live SSE telemetry footer.",
+      "html": "<div class=\"ds-node\"><span class=\"ds-handle ds-handle-in\"></span><div class=\"ds-node-head\"><div class=\"ds-node-id\"><div class=\"ds-node-icon\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/></svg></div><div><div class=\"ds-node-type\">AGENT</div><div class=\"ds-node-title\">Architecture Reviewer</div></div></div><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#4ade80\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/></svg></div><div class=\"ds-node-prompt\"><p>Validate DAG topology for cycles and verify API schema alignment.</p></div><div class=\"ds-node-telemetry\"><div class=\"ds-node-meta\"><span>LIVE_TELEMETRY</span><span>420ms</span></div><p class=\"ds-node-out\">[Architecture Reviewer] Completed step synthesis.</p></div><span class=\"ds-handle ds-handle-out\"></span></div>",
+      "css": ".ds-node { position: relative; width: 256px; padding: 14px; border-radius: 8px; border: 1px solid #4ade80; background: #0d1410; color: #d9f0e0; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; } .ds-handle { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 9999px; border: 2px solid #060a08; transform: translateY(-50%); } .ds-handle-in { left: -6px; background: #4ade80; } .ds-handle-out { right: -6px; background: #2dd4bf; } .ds-node-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ds-node-id { display: flex; align-items: center; gap: 8px; } .ds-node-icon { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; border: 1px solid rgba(45, 212, 191, 0.35); background: rgba(45, 212, 191, 0.15); color: #2dd4bf; } .ds-node-type { font-size: 12px; font-weight: 600; letter-spacing: 0.05em; color: #7f9f8b; } .ds-node-title { font-size: 12px; font-weight: 600; color: #f0fdf4; } .ds-node-prompt { margin-top: 10px; padding: 6px 10px; border-radius: 2px; border: 1px solid #1c2b22; background: #040705; } .ds-node-prompt p { margin: 0; font-size: 12px; color: #a7c4b2; } .ds-node-telemetry { margin-top: 10px; padding-top: 8px; border-top: 1px solid #1c2b22; } .ds-node-meta { display: flex; justify-content: space-between; font-size: 12px; color: #7f9f8b; } .ds-node-out { margin: 4px 0 0; font-size: 12px; color: #86efac; }"
+    },
+    {
+      "name": "Model Quota Meter Tile",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Sharp terminal quota gauge combining monospace ID, status tag, 2px fill bar, and reset countdown.",
+      "html": "<div class=\"ds-quota\"><div class=\"ds-quota-top\"><div><div class=\"ds-quota-name\">Gemini 2.5 Pro</div><div class=\"ds-quota-id\">gemini-2.5-pro-exp</div></div><span class=\"ds-quota-badge\">78% LEFT</span></div><div class=\"ds-quota-track\"><div class=\"ds-quota-fill\"></div></div><div class=\"ds-quota-foot\"><span>Resets in 3h 15m</span><span>USED 22%</span></div></div>",
+      "css": ".ds-quota { width: 290px; padding: 14px; border-radius: 6px; border: 1px solid #1c2b22; background: #040705; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; } .ds-quota-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; } .ds-quota-name { font-size: 12px; font-weight: 600; color: #f0fdf4; } .ds-quota-id { font-size: 12px; color: #7f9f8b; } .ds-quota-badge { padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.1); color: #86efac; font-size: 12px; font-weight: 500; } .ds-quota-track { margin-top: 12px; height: 8px; width: 100%; overflow: hidden; border-radius: 2px; background: #1c2b22; } .ds-quota-fill { height: 100%; width: 78%; border-radius: 2px; background: #22c55e; } .ds-quota-foot { margin-top: 10px; display: flex; justify-content: space-between; font-size: 12px; color: #7f9f8b; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Phosphor Emerald Terminal Console",
+    "overview": "Agent Workflow Portal is a clinical, high-contrast Phosphor Emerald CRT terminal interface built for developers orchestrating multi-agent DAG workflows and live subscription quotas. Inspired by precision Unix terminals and modern TUI instruments, its deep green-tinted carbon grounds recede behind razor-sharp 1px wireframes so live model quota limits, DAG topologies, and real-time Server-Sent Events (SSE) streams read immediately without visual fatigue.\n\nEvery visual decision serves operational scanability across the Management & Observability Portal and the full-screen Visual Workflow Studio. Hierarchy pairs JetBrains Mono chrome, headings, controls, and telemetry readouts with crisp IBM Plex Sans descriptive copy, razor-tight 2px–8px terminal radii, and a disciplined phosphor palette free of cheesy scanline clutter or neon glow bloat.",
+    "keyCharacteristics": [
+      "Dark-first (`color-scheme: dark`) Phosphor Emerald CRT palette grounded on carbon-black `#060a08` and deep `#040705` recessed wells.",
+      "High-contrast primary actions: vibrant Phosphor Emerald (`#22c55e`) paired with Terminal Ink (`#041108`) labels (> 9.5:1 contrast), complemented by Teal Signal (`#2dd4bf`) for DAG graph topology and informational telemetry.",
+      "Authentic TUI geometry: tight `2px` progress bars, `4px` monospace status tags, `6px` controls, and `8px` wireframe containers.",
+      "Tonal surface layering and crisp `1px` borders by default, reserving drop shadows and `2px` halos exclusively for floating DAG nodes and active/running execution states."
+    ],
+    "rules": [
+      {
+        "name": "The Terminal Ink Contrast Rule",
+        "body": "Never put white text on bright Phosphor Emerald (`#22c55e`) primary buttons—always pair Phosphor fills with Terminal Ink (`#041108`) for crisp > 9.5:1 legibility.",
+        "section": "colors"
+      },
+      {
+        "name": "The Telemetry-Only Warning Rule",
+        "body": "Yellow Amber and Fault Red are reserved strictly for live running state, low/exhausted quota thresholds, unsaved changes, auth notices, or destructive actions—never decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Strict Ramp Floor Rule",
+        "body": "No UI text drops below `12px` (`0.75rem`). Establish micro-hierarchy with uppercase tracking, `JetBrains Mono` weight, and Muted Phosphor (`#7f9f8b`) contrast rather than unreadable sub-12px micro-text.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Portal cards and panels remain completely flat at rest, separated strictly by luminance steps and `1px` `#1c2b22` wireframes. Shadows lift only floating Studio DAG nodes.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do ground all views on the Phosphor CRT dark ramp (`#040705` recessed wells -> `#060a08` canvas -> `#0d1410` console surfaces -> `#1c2b22`/`#2a4033` `1px` borders).",
+      "Do pair Phosphor Emerald (`#22c55e`) primary button fills with Terminal Ink (`#041108`) text for high contrast.",
+      "Do use `JetBrains Mono` with `tabular-nums` for headings, controls, badges, KPIs, endpoints, model IDs, prompts, JSON, and SSE telemetry, and keep `IBM Plex Sans` for explanatory prose.",
+      "Do keep cards flat at rest with sharp `6px–8px` terminal radii and reserve shadows/halos for floating Studio DAG nodes and active execution states.",
+      "Do maintain ≥ 4.5:1 contrast for all readable text (`#7f9f8b` minimum on dark terminal grounds) and never use sub-12px font sizes."
+    ],
+    "donts": [
+      "Don't add CRT scanline overlays, heavy neon box-shadow blooms, or saturated rainbow gradients that hurt reading clarity.",
+      "Don't put white text on bright `#22c55e` / `#4ade80` emerald buttons.",
+      "Don't place kicker/eyebrow badges above page headings; keep the `<h1>` first with status badges inline beside it.",
+      "Don't revert to puffy `12px–16px` consumer card radii or full-pill buttons/progress bars—keep geometry sharp and terminal-native.",
+      "Don't leave unstyled browser/library defaults (white React Flow edge labels, light scrollbars, default blue focus outlines) anywhere in the dark console."
+    ]
+  }
+}

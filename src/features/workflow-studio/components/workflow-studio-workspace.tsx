@@ -14,8 +14,9 @@ import {
   ArrowLeft,
   Bot,
   Flag,
+  PanelRightClose,
+  PanelRightOpen,
   Play,
-  Plus,
   Save,
   Split,
   Terminal,
@@ -29,7 +30,7 @@ import { useExecutionSseStream } from "@/features/executions/hooks/use-execution
 import { useWorkflowStudioStore } from "../store/use-workflow-studio-store";
 import { StudioCustomNode } from "./nodes/studio-custom-node";
 import { Badge, Button, Input, Textarea } from "@/shared/ui/primitives";
-import { formatDuration } from "@/shared/lib/utils";
+import { cn, formatDuration } from "@/shared/lib/utils";
 
 export function WorkflowStudioWorkspace({
   workflowId,
@@ -65,6 +66,7 @@ export function WorkflowStudioWorkspace({
     '{"objective": "Design scalable multi-agent orchestration architecture"}'
   );
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
 
   useExecutionSseStream(streamPath);
 
@@ -143,23 +145,23 @@ export function WorkflowStudioWorkspace({
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col bg-slate-950 text-slate-100">
+    <div className="flex h-screen w-screen flex-col bg-term-bg text-term-text">
       {/* Studio Top Toolbar */}
-      <header className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-5 py-3">
-        <div className="flex items-center gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-term-border bg-term-surface px-4 py-3 lg:px-5">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           <Link href="/workflows">
             <Button variant="outline" size="sm">
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Portal</span>
             </Button>
           </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-sm font-semibold text-white">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate font-mono text-sm font-semibold text-term-bright">
                 {workflowName || "Visual Workflow Studio"}
               </h1>
               <Badge variant={isDirty ? "warning" : "success"}>
-                {isDirty ? "Unsaved Changes" : "Synced"}
+                {isDirty ? "UNSAVED" : "SYNCED"}
               </Badge>
               {runStatus !== "Idle" && (
                 <Badge
@@ -171,31 +173,33 @@ export function WorkflowStudioWorkspace({
                       : "info"
                   }
                 >
-                  Run: {runStatus}
+                  RUN: {runStatus.toUpperCase()}
                 </Badge>
               )}
             </div>
             {statusFeedback && (
-              <p className="text-[11px] text-blue-400">{statusFeedback}</p>
+              <p className="mt-0.5 font-mono text-xs text-phosphor-bright">
+                {statusFeedback}
+              </p>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
             size="sm"
             onClick={() => addNode("Agent", "Specialist Agent Node")}
           >
-            <Bot className="h-3.5 w-3.5 text-blue-400" />
-            <span>+ Agent Node</span>
+            <Bot className="h-3.5 w-3.5 text-tealSig" />
+            <span>+ Agent</span>
           </Button>
           <Button
             variant="secondary"
             size="sm"
             onClick={() => addNode("Condition", "Routing Condition")}
           >
-            <Split className="h-3.5 w-3.5 text-amber-400" />
+            <Split className="h-3.5 w-3.5 text-yellow-400" />
             <span>+ Condition</span>
           </Button>
           <Button
@@ -207,7 +211,7 @@ export function WorkflowStudioWorkspace({
             <span>+ Output</span>
           </Button>
 
-          <div className="mx-1 h-5 w-px bg-slate-800" />
+          <div className="mx-1 hidden h-5 w-px bg-term-border sm:block" />
 
           <Button
             variant="outline"
@@ -227,11 +231,27 @@ export function WorkflowStudioWorkspace({
             <Play className="h-3.5 w-3.5" />
             <span>Trigger Live Run</span>
           </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setInspectorOpen((v) => !v)}
+            aria-expanded={inspectorOpen}
+            aria-label="Toggle node inspector and telemetry drawer"
+            className="lg:hidden"
+          >
+            {inspectorOpen ? (
+              <PanelRightClose className="h-3.5 w-3.5" />
+            ) : (
+              <PanelRightOpen className="h-3.5 w-3.5" />
+            )}
+            <span>Inspector</span>
+          </Button>
         </div>
       </header>
 
       {/* Main Split Workspace: React Flow Canvas + Right Inspector & Live SSE Console */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="relative flex flex-1 overflow-hidden">
         <div className="relative flex-1">
           <ReactFlow
             nodes={nodes}
@@ -242,43 +262,63 @@ export function WorkflowStudioWorkspace({
             onConnect={onConnect}
             onNodeClick={(_, node) => selectNode(node.id)}
             fitView
-            className="bg-slate-950"
+            className="bg-term-bg"
           >
-            <Background color="#1e293b" gap={20} />
-            <Controls className="!border-slate-800 !bg-slate-900 !fill-slate-200" />
+            <Background color="#1c2b22" gap={20} />
+            <Controls className="!border !border-term-border !bg-term-surface !fill-term-silver" />
             <MiniMap
-              nodeColor="#3b82f6"
-              maskColor="rgba(9, 13, 22, 0.75)"
-              className="!border !border-slate-800 !bg-slate-900"
+              nodeColor="#22c55e"
+              maskColor="rgba(4, 7, 5, 0.8)"
+              className="!border !border-term-border !bg-term-surface"
             />
           </ReactFlow>
         </div>
 
         {/* Right Side Inspector & Live SSE Telemetry Console */}
-        <aside className="flex w-96 flex-col border-l border-slate-800 bg-slate-900/95">
+        <aside
+          className={cn(
+            "flex w-80 flex-col border-l border-term-border bg-term-surface sm:w-96",
+            "fixed inset-y-0 right-0 top-14 z-30 transition-transform duration-150 lg:static lg:top-0 lg:z-auto lg:translate-x-0",
+            inspectorOpen
+              ? "translate-x-0"
+              : "translate-x-full lg:translate-x-0"
+          )}
+        >
           {/* Top Half: Selected Node Configuration Inspector */}
-          <div className="flex-1 overflow-y-auto border-b border-slate-800 p-4">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <div className="flex-1 overflow-y-auto border-b border-term-border p-4">
+            <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-term-muted">
               Node Inspector
             </h2>
 
             {selectedNode ? (
               <div className="mt-3 space-y-3">
                 <div>
-                  <label className="mb-1 block text-xs text-slate-400">
-                    Node ID & Type
+                  <label
+                    htmlFor="inspector-node-id"
+                    className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
+                  >
+                    Node ID &amp; Type
                   </label>
                   <div className="flex items-center gap-2">
-                    <Input value={selectedNode.id} disabled />
+                    <Input
+                      id="inspector-node-id"
+                      className="font-mono text-xs"
+                      value={selectedNode.id}
+                      disabled
+                    />
                     <Badge variant="info">{selectedNode.data.nodeType}</Badge>
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs text-slate-400">
+                  <label
+                    htmlFor="inspector-node-label"
+                    className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
+                  >
                     Display Label
                   </label>
                   <Input
+                    id="inspector-node-label"
                     value={selectedNode.data.label}
                     onChange={(e) =>
                       updateNodeData(selectedNode.id, { label: e.target.value })
@@ -288,11 +328,16 @@ export function WorkflowStudioWorkspace({
 
                 {selectedNode.data.nodeType === "Agent" && (
                   <div>
-                    <label className="mb-1 block text-xs text-slate-400">
+                    <label
+                      htmlFor="inspector-node-prompt"
+                      className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
+                    >
                       Node Prompt Instruction
                     </label>
                     <Textarea
+                      id="inspector-node-prompt"
                       rows={4}
+                      className="font-mono text-xs"
                       value={selectedNode.data.promptTemplate ?? ""}
                       onChange={(e) =>
                         updateNodeData(selectedNode.id, {
@@ -304,17 +349,22 @@ export function WorkflowStudioWorkspace({
                 )}
               </div>
             ) : (
-              <p className="mt-3 text-xs text-slate-500">
-                Click any node on the canvas to inspect or modify its agent configuration.
+              <p className="mt-3 text-xs leading-relaxed text-term-muted">
+                Click any node on the canvas to inspect or modify its agent
+                configuration.
               </p>
             )}
 
-            <div className="mt-6 border-t border-slate-800 pt-4">
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <div className="mt-6 border-t border-term-border pt-4">
+              <label
+                htmlFor="studio-input-payload"
+                className="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-term-muted"
+              >
                 Run Input Payload (JSON)
               </label>
               <Textarea
-                rows={2}
+                id="studio-input-payload"
+                rows={3}
                 className="font-mono text-xs"
                 value={inputPayload}
                 onChange={(e) => setInputPayload(e.target.value)}
@@ -323,33 +373,36 @@ export function WorkflowStudioWorkspace({
           </div>
 
           {/* Bottom Half: Real-time SSE Execution Stream Console */}
-          <div className="flex h-72 flex-col bg-slate-950/90 p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                <Terminal className="h-3.5 w-3.5 text-emerald-400" />
+          <div className="flex h-72 flex-col bg-term-void p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-term-muted">
+                <Terminal className="h-3.5 w-3.5 text-phosphor-bright" />
                 <span>Real-Time SSE Telemetry</span>
               </div>
-              <span className="text-[11px] text-slate-500">
+              <span className="font-mono text-xs tabular-nums text-term-muted">
                 {liveLogs.length} events
               </span>
             </div>
 
-            <div className="mt-2.5 flex-1 space-y-1.5 overflow-y-auto font-mono text-[11px]">
+            <div className="mt-2.5 flex-1 space-y-2 overflow-y-auto font-mono text-xs">
               {liveLogs.length === 0 ? (
-                <p className="text-slate-600">
-                  Click &ldquo;Trigger Live Run&rdquo; to stream live agent execution events via SSE...
+                <p className="leading-relaxed text-term-muted">
+                  Click &ldquo;Trigger Live Run&rdquo; to stream live agent
+                  execution events via SSE...
                 </p>
               ) : (
                 liveLogs.map((evt, idx) => (
                   <div
                     key={idx}
-                    className="rounded border border-slate-800/80 bg-slate-900/70 px-2 py-1"
+                    className="rounded-sm border border-term-border bg-term-surface px-2.5 py-2"
                   >
-                    <div className="flex items-center justify-between text-[10px] text-slate-400">
-                      <span className="text-blue-400">{evt.eventType}</span>
+                    <div className="flex items-center justify-between gap-2 text-xs tabular-nums text-term-muted">
+                      <span className="text-phosphor-bright">
+                        {evt.eventType}
+                      </span>
                       <span>{formatDuration(evt.durationMs)}</span>
                     </div>
-                    <p className="mt-0.5 text-slate-200">
+                    <p className="mt-1 leading-relaxed text-term-text">
                       {evt.nodeLabel ? `[${evt.nodeLabel}] ` : ""}
                       {evt.outputChunk}
                     </p>
