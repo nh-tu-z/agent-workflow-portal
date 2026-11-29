@@ -7,6 +7,7 @@ import {
   Activity,
   Bot,
   ChevronRight,
+  FolderKanban,
   GitBranch,
   HelpCircle,
   LayoutDashboard,
@@ -25,6 +26,11 @@ const navItems = [
     label: "Overview",
     href: "/",
     icon: LayoutDashboard,
+  },
+  {
+    label: "Workspace",
+    href: "/workspaces",
+    icon: FolderKanban,
   },
   {
     label: "AI Agents",

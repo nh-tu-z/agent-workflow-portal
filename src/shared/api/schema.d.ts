@@ -322,3 +322,70 @@ export interface AgentUsageSummaryDto {
   accountEmail?: string | null;
   tokenUsage?: AgentAccountTokenUsageDto | null;
 }
+
+export interface WorkspaceDto {
+  id: string;
+  name: string;
+  folderPath: string;
+  description?: string | null;
+  folderExists: boolean;
+  sessionCount: number;
+  lastSessionAtUtc?: string | null;
+  createdAtUtc: string;
+  updatedAtUtc?: string | null;
+}
+
+export interface CreateWorkspaceRequest {
+  folderPath: string;
+  name?: string | null;
+  description?: string | null;
+}
+
+export interface UpdateWorkspaceRequest {
+  name: string;
+  description?: string | null;
+}
+
+export interface WorkspaceSessionDto {
+  sessionId: string;
+  title: string;
+  sourceBrain: string;
+  model: string;
+  startedAtUtc?: string | null;
+  updatedAtUtc?: string | null;
+  userTurnsCount: number;
+  llmStepsCount: number;
+  inputTokens: number;
+  cacheReadTokens: number;
+  totalPromptTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  cacheHitRatePercentage: number;
+  currentContextWindowTokens: number;
+  peakContextWindowTokens: number;
+  matchedPaths: string[];
+}
+
+export interface WorkspaceSessionsSummaryDto {
+  workspaceId: string;
+  workspaceName: string;
+  folderPath: string;
+  folderExists: boolean;
+  scannedAtUtc: string;
+  totalSessionsCount: number;
+  totalTokens: number;
+  sessions: WorkspaceSessionDto[];
+}
+
+export interface LocalDirectoryEntryDto {
+  name: string;
+  fullPath: string;
+  hasSubdirectories: boolean;
+}
+
+export interface LocalDirectoryBrowseResultDto {
+  currentPath: string;
+  parentPath?: string | null;
+  folderName: string;
+  directories: LocalDirectoryEntryDto[];
+}
