@@ -32,10 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <body className="min-h-screen bg-term-bg font-sans text-term-text antialiased">
         <AppProviders>{children}</AppProviders>
-      {/* impeccable-live-start */}
-<script src="http://localhost:8400/live.js?token=adc7937e-936d-46d6-88a5-0d100fe53015"></script>
-{/* impeccable-live-end */}
-</body>
+      </body>
     </html>
   );
 }

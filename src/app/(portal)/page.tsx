@@ -17,7 +17,6 @@ import { ActiveAgentUsageOverviewCard } from "@/features/agent-config/components
 import { AccountTokenUsageOverviewCard } from "@/features/agent-config/components/account-token-usage-overview-card";
 import { FaqSection } from "@/features/faq/components/faq-section";
 import { Badge, Button, Card } from "@/shared/ui/primitives";
-import { env } from "@/shared/config/env";
 
 const backendPatterns = [
   {
