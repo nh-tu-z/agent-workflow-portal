@@ -15,7 +15,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PlugZap,
-  ShieldAlert,
   Terminal,
   Wrench,
   X,
@@ -186,26 +185,7 @@ export function PortalSidebar() {
         })}
       </nav>
 
-      <div className={cn("border-t border-term-border", collapsed ? "p-2" : "p-4")}>
-        {collapsed ? (
-          <div
-            title="AUTH_MODE: SEAM — Phase 001 runs without authentication. Auth interceptor seam ready."
-            className="flex h-10 w-full items-center justify-center rounded-md border border-yellow-400/25 bg-yellow-400/5 text-yellow-300"
-          >
-            <ShieldAlert className="h-4 w-4 shrink-0" />
-          </div>
-        ) : (
-          <div className="rounded-md border border-yellow-400/25 bg-yellow-400/5 p-3">
-            <div className="flex items-center gap-2 font-mono text-xs font-medium text-yellow-300">
-              <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-              <span>AUTH_MODE: SEAM</span>
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-term-muted">
-              Phase 001 runs without authentication. Auth interceptor seam ready.
-            </p>
-          </div>
-        )}
-      </div>
+      {/* Auth mode notice moved to Agent Config settings */}
     </div>
   );
 

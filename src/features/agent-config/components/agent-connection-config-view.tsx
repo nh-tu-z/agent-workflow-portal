@@ -776,6 +776,15 @@ export function AgentConnectionConfigView() {
           </div>
         </Card>
       )}
+      <Card className="bg-term-surface border border-yellow-400/35 p-3">
+        <div className="flex items-center gap-2 font-mono text-xs text-yellow-300">
+          <Lock className="h-4 w-4 shrink-0" />
+          <span>AUTH_MODE: SEAM</span>
+        </div>
+        <p className="mt-1 text-xs text-term-muted">
+          Phase 001 runs without authentication. Auth interceptor seam ready for Phase 002 JWT/OAuth integration.
+        </p>
+      </Card>
     </div>
   );
 }
