@@ -63,25 +63,29 @@ export function AgentsManagementView() {
     e.preventDefault();
     if (!name.trim() || !role.trim() || !systemPrompt.trim()) return;
 
-    await createAgent.mutateAsync({
-      name,
-      role,
-      description: description || "Autonomous domain specialist agent.",
-      modelProvider,
-      modelId,
-      systemPrompt,
-      temperature: 0.2,
-      maxTokens: 4096,
-      exposeAsTool,
-      tools: selectedTools,
-    });
+    try {
+      await createAgent.mutateAsync({
+        name,
+        role,
+        description: description || "Autonomous domain specialist agent.",
+        modelProvider,
+        modelId,
+        systemPrompt,
+        temperature: 0.2,
+        maxTokens: 4096,
+        exposeAsTool,
+        tools: selectedTools,
+      });
 
-    setName("");
-    setRole("");
-    setDescription("");
-    setSystemPrompt("");
-    setExposeAsTool(false);
-    setIsCreating(false);
+      setName("");
+      setRole("");
+      setDescription("");
+      setSystemPrompt("");
+      setExposeAsTool(false);
+      setIsCreating(false);
+    } catch {
+      // Error toast is automatically dispatched by global MutationCache
+    }
   };
 
   return (
@@ -270,7 +274,7 @@ export function AgentsManagementView() {
                       Bind Tools from Tool Registry ({selectedTools.length}{" "}
                       selected)
                     </span>
-                    <span className="font-mono text-[11px] text-term-muted">
+                    <span className="font-mono text-xs text-term-muted">
                       Click chips to toggle Data / Action / MCP tools
                     </span>
                   </div>
@@ -294,7 +298,7 @@ export function AgentsManagementView() {
                           <span>{tool.uniqueName}</span>
                           <span
                             className={cn(
-                              "rounded px-1 py-0.2 text-[10px]",
+                              "rounded px-1 py-0.2 text-xs",
                               tool.category === "Data"
                                 ? "bg-cyan-500/20 text-cyan-300"
                                 : tool.category === "Action"
@@ -306,7 +310,7 @@ export function AgentsManagementView() {
                           </span>
                           <span
                             className={cn(
-                              "rounded px-1 py-0.2 text-[10px]",
+                              "rounded px-1 py-0.2 text-xs",
                               tool.riskLevel === "High"
                                 ? "bg-red-500/25 text-red-300"
                                 : tool.riskLevel === "Medium"

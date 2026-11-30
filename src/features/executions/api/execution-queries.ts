@@ -18,14 +18,11 @@ export const executionKeys = {
 export function useWorkflowRunsListQuery(workflowId?: string) {
   return useQuery({
     queryKey: executionKeys.lists(workflowId),
-    queryFn: async (): Promise<WorkflowRunDto[]> => {
-      try {
-        const query = workflowId ? `?workflowId=${workflowId}` : "";
-        return await apiClient.get<WorkflowRunDto[]>(`/api/v1/runs${query}`);
-      } catch {
-        return [];
-      }
+    queryFn: (): Promise<WorkflowRunDto[]> => {
+      const query = workflowId ? `?workflowId=${workflowId}` : "";
+      return apiClient.get<WorkflowRunDto[]>(`/api/v1/runs${query}`);
     },
+    retry: false,
   });
 }
 
@@ -33,6 +30,7 @@ export function useStartWorkflowRunMutation(workflowId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Failed to Start Workflow Run" },
     mutationFn: (inputPayload: string) =>
       apiClient.post<StartWorkflowRunAcceptedDto, { inputPayload: string }>(
         `/api/v1/workflows/${workflowId}/runs`,
@@ -48,6 +46,7 @@ export function useResolveStepApprovalMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Failed to Submit HITL Decision" },
     mutationFn: ({
       runId,
       nodeId,

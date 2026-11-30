@@ -26,15 +26,19 @@ export function WorkflowsListView() {
     e.preventDefault();
     if (!name.trim()) return;
 
-    await createWorkflow.mutateAsync({
-      name,
-      description:
-        description || "Custom multi-agent directed acyclic graph workflow.",
-    });
+    try {
+      await createWorkflow.mutateAsync({
+        name,
+        description:
+          description || "Custom multi-agent directed acyclic graph workflow.",
+      });
 
-    setName("");
-    setDescription("");
-    setIsCreating(false);
+      setName("");
+      setDescription("");
+      setIsCreating(false);
+    } catch {
+      // Error toast is automatically dispatched by global MutationCache
+    }
   };
 
   return (

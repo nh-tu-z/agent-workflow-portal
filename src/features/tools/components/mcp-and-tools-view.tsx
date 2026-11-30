@@ -157,19 +157,23 @@ export function McpAndToolsView() {
     e.preventDefault();
     if (!editingTool) return;
 
-    await updateGovernance.mutateAsync({
-      id: editingTool.id,
-      payload: {
-        displayName: editingTool.displayName,
-        description: editingTool.description,
-        category: editCategory,
-        riskLevel: editRisk,
-        requiresApproval: editRequiresApproval,
-        maxOutputTokens: Math.min(25000, Math.max(256, editMaxTokens)),
-        isEnabled: editEnabled,
-      },
-    });
-    setEditingTool(null);
+    try {
+      await updateGovernance.mutateAsync({
+        id: editingTool.id,
+        payload: {
+          displayName: editingTool.displayName,
+          description: editingTool.description,
+          category: editCategory,
+          riskLevel: editRisk,
+          requiresApproval: editRequiresApproval,
+          maxOutputTokens: Math.min(25000, Math.max(256, editMaxTokens)),
+          isEnabled: editEnabled,
+        },
+      });
+      setEditingTool(null);
+    } catch {
+      // Error toast is automatically dispatched by global MutationCache
+    }
   };
 
   const resetToolForm = () => {
@@ -249,27 +253,35 @@ export function McpAndToolsView() {
       setTestArgsJson(payload);
     }
 
-    const result = await invokeToolPreview.mutateAsync({
-      uniqueName: testingTool.uniqueName,
-      argumentsJson: payload,
-    });
-    setInvocationOutcome(result);
+    try {
+      const result = await invokeToolPreview.mutateAsync({
+        uniqueName: testingTool.uniqueName,
+        argumentsJson: payload,
+      });
+      setInvocationOutcome(result);
+    } catch {
+      // Error toast is automatically dispatched by global MutationCache
+    }
   };
 
   const handleFetchPage = async (cursor: string, targetPage: number) => {
-    const pageData = await readPagedOutput.mutateAsync({
-      cursor,
-      page: targetPage,
-    });
-    if (invocationOutcome) {
-      setInvocationOutcome({
-        ...invocationOutcome,
-        outputText: pageData.content,
-        returnedTokens: pageData.pageTokens,
-        currentPage: pageData.currentPage,
-        totalPages: pageData.totalPages,
-        nextCursor: pageData.nextCursor ?? cursor,
+    try {
+      const pageData = await readPagedOutput.mutateAsync({
+        cursor,
+        page: targetPage,
       });
+      if (invocationOutcome) {
+        setInvocationOutcome({
+          ...invocationOutcome,
+          outputText: pageData.content,
+          returnedTokens: pageData.pageTokens,
+          currentPage: pageData.currentPage,
+          totalPages: pageData.totalPages,
+          nextCursor: pageData.nextCursor ?? cursor,
+        });
+      }
+    } catch {
+      // Error toast is automatically dispatched by global MutationCache
     }
   };
 
@@ -323,18 +335,26 @@ export function McpAndToolsView() {
 
   const handleTestServer = async (id: string) => {
     setServerFeedback(null);
-    const res = await testMcpConnection.mutateAsync(id);
-    setServerFeedback(
-      `[${res.serverName}] ${res.message} (${res.latencyMs}ms)`
-    );
+    try {
+      const res = await testMcpConnection.mutateAsync(id);
+      setServerFeedback(
+        `[${res.serverName}] ${res.message} (${res.latencyMs}ms)`
+      );
+    } catch {
+      // Error toast is automatically dispatched by global MutationCache
+    }
   };
 
   const handleSyncServer = async (id: string) => {
     setServerFeedback(null);
-    const res = await syncMcpTools.mutateAsync(id);
-    setServerFeedback(
-      `[${res.mcpServerName}] Synced ${res.discoveredCount} tools (${res.createdCount} new, ${res.updatedCount} updated) with auto Data/Action & Risk classification.`
-    );
+    try {
+      const res = await syncMcpTools.mutateAsync(id);
+      setServerFeedback(
+        `[${res.mcpServerName}] Synced ${res.discoveredCount} tools (${res.createdCount} new, ${res.updatedCount} updated) with auto Data/Action & Risk classification.`
+      );
+    } catch {
+      // Error toast is automatically dispatched by global MutationCache
+    }
   };
 
   const dataToolsCount = tools.filter((t) => t.category === "Data").length;

@@ -113,6 +113,7 @@ export function useMcpServersListQuery() {
 export function useCreateMcpServerMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { errorTitle: "Failed to Connect MCP Server" },
     mutationFn: (payload: UpsertMcpServerRequest) =>
       apiClient.post<McpServerDto, UpsertMcpServerRequest>(
         "/api/v1/mcp-servers",
@@ -127,6 +128,7 @@ export function useCreateMcpServerMutation() {
 export function useDeleteMcpServerMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { errorTitle: "Failed to Remove MCP Server" },
     mutationFn: (id: string) =>
       apiClient.delete<void>(`/api/v1/mcp-servers/${id}`),
     onSuccess: () => {
@@ -138,6 +140,7 @@ export function useDeleteMcpServerMutation() {
 export function useTestMcpServerConnectionMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { errorTitle: "MCP Server Diagnostic Failed" },
     mutationFn: (id: string) =>
       apiClient.post<McpConnectionTestResultDto, Record<string, never>>(
         `/api/v1/mcp-servers/${id}/test`,
@@ -154,6 +157,7 @@ export function useTestMcpServerConnectionMutation() {
 export function useSyncMcpServerToolsMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { errorTitle: "MCP Tool Sync Failed" },
     mutationFn: (id: string) =>
       apiClient.post<McpToolSyncResultDto, Record<string, never>>(
         `/api/v1/mcp-servers/${id}/sync-tools`,
@@ -200,6 +204,7 @@ export function useRegisteredToolsListQuery(filters?: {
 export function useRegisterCustomToolMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { errorTitle: "Failed to Register Tool" },
     mutationFn: (payload: RegisterCustomToolRequest) =>
       apiClient.post<RegisteredToolDto, RegisterCustomToolRequest>(
         "/api/v1/tools",
@@ -214,6 +219,7 @@ export function useRegisterCustomToolMutation() {
 export function useUpdateToolGovernanceMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { errorTitle: "Failed to Update Tool Governance" },
     mutationFn: ({
       id,
       payload,
@@ -234,6 +240,7 @@ export function useUpdateToolGovernanceMutation() {
 export function useDeleteRegisteredToolMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { errorTitle: "Failed to Delete Registered Tool" },
     mutationFn: (id: string) => apiClient.delete<void>(`/api/v1/tools/${id}`),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: mcpAndToolKeys.all });
@@ -243,6 +250,7 @@ export function useDeleteRegisteredToolMutation() {
 
 export function useInvokeToolPreviewMutation() {
   return useMutation({
+    meta: { errorTitle: "Tool Preview Invocation Failed" },
     mutationFn: ({
       uniqueName,
       argumentsJson,
@@ -259,6 +267,7 @@ export function useInvokeToolPreviewMutation() {
 
 export function useReadToolOutputPageMutation() {
   return useMutation({
+    meta: { errorTitle: "Failed to Load Paginated Tool Output" },
     mutationFn: ({ cursor, page }: { cursor: string; page: number }) =>
       apiClient.get<ToolOutputPageResultDto>(
         `/api/v1/tools/paged-output/${encodeURIComponent(cursor)}?page=${page}`

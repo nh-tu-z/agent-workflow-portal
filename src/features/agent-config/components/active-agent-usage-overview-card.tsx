@@ -7,19 +7,49 @@ import {
   Clock,
   Cpu,
   Gauge,
+  Loader2,
   PlugZap,
   RefreshCw,
+  ServerCrash,
   Settings2,
 } from "lucide-react";
 import {
   useActiveAgentConfigQuery,
   useActiveAgentUsageQuery,
   useRefreshActiveAgentUsageMutation,
+  useTestSavedAgentConnectionMutation,
 } from "../api/agent-config-queries";
+import { ApiClientError } from "@/shared/api/client";
+import { formatPlainErrorMessage } from "@/shared/api/format-api-error";
+import { env } from "@/shared/config/env";
+import { toast } from "@/shared/stores/use-toast-store";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
+
+function formatPlainConnectionError(rawMessage?: string | null): string {
+  if (!rawMessage) {
+    return "Connect your Google Antigravity account in AI Agent Config and run Test Connection to view live model quota limits here.";
+  }
+
+  const formatted = formatPlainErrorMessage(rawMessage);
+  if (formatted !== rawMessage.trim()) {
+    return formatted;
+  }
+
+  return `Last connection test failed: ${formatted}`;
+}
+
+function extractProblemDetail(error: unknown): string | null {
+  if (error instanceof ApiClientError) {
+    return formatPlainErrorMessage(error.detail || error.message);
+  }
+  if (error instanceof Error && error.message) {
+    return formatPlainErrorMessage(error.message);
+  }
+  return null;
+}
 
 function formatRelativeResetTime(resetTimeUtc?: string | null): string {
   if (!resetTimeUtc) return "Rolling window";
@@ -46,8 +76,14 @@ function formatRelativeResetTime(resetTimeUtc?: string | null): string {
 }
 
 export function ActiveAgentUsageOverviewCard() {
-  const { data: activeConfig, isLoading: isConfigLoading } =
-    useActiveAgentConfigQuery();
+  const {
+    data: activeConfig,
+    isLoading: isConfigLoading,
+    isError: isConfigError,
+    error: configError,
+    refetch: refetchConfig,
+    isFetching: isConfigFetching,
+  } = useActiveAgentConfigQuery();
 
   const isConnected = activeConfig?.connectionStatus === "Connected";
 
@@ -55,25 +91,119 @@ export function ActiveAgentUsageOverviewCard() {
     data: usageSummary,
     isLoading: isUsageLoading,
     isError: isUsageError,
+    error: usageError,
   } = useActiveAgentUsageQuery({
     enabled: Boolean(activeConfig) && isConnected,
   });
 
   const refreshUsage = useRefreshActiveAgentUsageMutation();
+  const testSavedConnection = useTestSavedAgentConnectionMutation();
+  const orchestratorHost = env.NEXT_PUBLIC_API_BASE_URL.replace(
+    /^https?:\/\//,
+    ""
+  );
+
+  const handleRetrySavedConnection = (configId: string) => {
+    testSavedConnection.mutate(configId, {
+      onSuccess: (res) => {
+        if (res.isConnected) {
+          toast.success("AI Agent Connected", {
+            description: res.message,
+            code: "CONNECTED",
+          });
+        } else {
+          toast.error("Connection Test Failed", {
+            description: formatPlainErrorMessage(res.message),
+            code: "CONNECTION_FAILED",
+          });
+        }
+      },
+    });
+  };
 
   if (isConfigLoading) {
     return (
       <Card
+        role="status"
         aria-busy="true"
         aria-label="Loading active agent subscription status"
-        className="h-44 animate-pulse bg-term-surface/60"
-      />
+        className="flex h-44 items-center justify-center bg-term-surface/60"
+      >
+        <div className="flex items-center gap-2.5 font-mono text-xs text-term-muted">
+          <Loader2 className="h-4 w-4 animate-spin text-phosphor-bright motion-reduce:animate-none" />
+          <span>Syncing live model quotas...</span>
+        </div>
+      </Card>
+    );
+  }
+
+  // State 0: Orchestrator Backend Unreachable (distinct from NO_AGENT_CONNECTED)
+  if (isConfigError) {
+    const configProblemDetail = extractProblemDetail(configError);
+    return (
+      <Card
+        role="alert"
+        className="border-red-500/40 bg-term-surface"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-red-500/35 bg-red-500/10 text-red-400">
+              <ServerCrash className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-mono text-base font-semibold text-term-bright">
+                  AI Agent Subscription Usage &amp; Quota Limits
+                </h2>
+                <Badge variant="danger">
+                  ORCHESTRATOR OFFLINE ({orchestratorHost})
+                </Badge>
+              </div>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-term-muted text-pretty">
+                Cannot reach the .NET Orchestrator API at{" "}
+                <code className="rounded-sm border border-term-border bg-term-void px-1.5 py-0.5 font-mono text-term-text">
+                  {env.NEXT_PUBLIC_API_BASE_URL}
+                </code>{" "}
+                to inspect active AI agent credentials or model quota telemetry.
+                {configProblemDetail ? ` (${configProblemDetail})` : ""}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void refetchConfig()}
+              disabled={isConfigFetching}
+            >
+              <RefreshCw
+                className={cn(
+                  "h-3.5 w-3.5",
+                  isConfigFetching && "animate-spin motion-reduce:animate-none"
+                )}
+              />
+              <span>Retry Connection</span>
+            </Button>
+            <Link href="/agent-config">
+              <Button variant="ghost" size="sm">
+                <Settings2 className="h-3.5 w-3.5" />
+                <span>Configure AI Agent</span>
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </Card>
     );
   }
 
   // State 1: No AI Agent Account configured or not yet tested/connected
   if (!activeConfig || !isConnected) {
     const isFailed = activeConfig?.connectionStatus === "Failed";
+    const isRetryingConnection =
+      testSavedConnection.isPending || isConfigFetching;
+
     return (
       <Card
         className={cn(
@@ -104,28 +234,63 @@ export function ActiveAgentUsageOverviewCard() {
                     : "NO_AGENT_CONNECTED"}
                 </Badge>
               </div>
-              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-term-muted">
-                {activeConfig?.lastErrorMessage
-                  ? `Last connection test failed: ${activeConfig.lastErrorMessage}`
-                  : "Connect your Google Antigravity account in AI Agent Config and run Test Connection to view live model quota limits here."}
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-term-muted text-pretty">
+                {formatPlainConnectionError(activeConfig?.lastErrorMessage)}
               </p>
+              {testSavedConnection.isError && (
+                <p
+                  role="alert"
+                  className="mt-1.5 font-mono text-xs text-red-300 text-pretty"
+                >
+                  {extractProblemDetail(testSavedConnection.error) ??
+                    "Retry connection request failed."}
+                </p>
+              )}
             </div>
           </div>
 
-          <Link href="/agent-config">
-            <Button variant="default" size="sm">
-              <Settings2 className="h-4 w-4" />
-              <span>
-                {activeConfig
-                  ? "Test & Fix Connection"
-                  : "Configure AI Agent"}
-              </span>
-            </Button>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {activeConfig && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleRetrySavedConnection(activeConfig.id)}
+                disabled={isRetryingConnection}
+              >
+                <RefreshCw
+                  className={cn(
+                    "h-3.5 w-3.5",
+                    isRetryingConnection &&
+                      "animate-spin motion-reduce:animate-none"
+                  )}
+                />
+                <span>
+                  {testSavedConnection.isPending
+                    ? "Retrying..."
+                    : "Retry Connection"}
+                </span>
+              </Button>
+            )}
+            <Link href="/agent-config">
+              <Button variant="default" size="sm">
+                <Settings2 className="h-4 w-4" />
+                <span>
+                  {activeConfig
+                    ? "Test & Fix Connection"
+                    : "Configure AI Agent"}
+                </span>
+              </Button>
+            </Link>
+          </div>
         </div>
       </Card>
     );
   }
+
+  const usageProblemDetail = extractProblemDetail(
+    refreshUsage.error ?? usageError
+  );
 
   // State 2: Connected -> Display live model usage limits from Antigravity Cloud Code API
   return (
@@ -183,7 +348,8 @@ export function ActiveAgentUsageOverviewCard() {
             <RefreshCw
               className={cn(
                 "h-3.5 w-3.5",
-                (refreshUsage.isPending || isUsageLoading) && "animate-spin"
+                (refreshUsage.isPending || isUsageLoading) &&
+                  "animate-spin motion-reduce:animate-none"
               )}
             />
             <span>Refresh Quota</span>
@@ -198,22 +364,69 @@ export function ActiveAgentUsageOverviewCard() {
       </div>
 
       {isUsageLoading ? (
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-28 animate-pulse rounded-md border border-term-border bg-term-void"
-            />
-          ))}
+        <div
+          role="status"
+          aria-busy="true"
+          aria-live="polite"
+          className="space-y-3"
+        >
+          <div className="flex items-center gap-2 font-mono text-xs text-term-muted">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-phosphor-bright motion-reduce:animate-none" />
+            <span>Syncing live model quotas...</span>
+          </div>
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="flex h-28 flex-col justify-between rounded-md border border-term-border bg-term-void p-3.5 animate-pulse motion-reduce:animate-none"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="h-3.5 w-32 rounded-xs bg-term-border" />
+                  <span className="h-4 w-16 rounded-xs bg-term-border" />
+                </div>
+                <div className="h-2 w-full rounded-xs bg-term-border" />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="h-3 w-24 rounded-xs bg-term-border" />
+                  <span className="h-3 w-14 rounded-xs bg-term-border" />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       ) : isUsageError || !usageSummary ? (
-        <div className="flex items-center gap-2.5 rounded-md border border-yellow-400/35 bg-yellow-400/10 p-3.5 text-xs text-yellow-200">
-          <AlertCircle className="h-4 w-4 shrink-0 text-yellow-400" />
-          <span>
-            Unable to load real-time usage quota right now. Click{" "}
-            <strong>Refresh Quota</strong> or re-verify credentials in AI Agent
-            Config.
-          </span>
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-yellow-400/35 bg-yellow-400/10 p-3.5 text-xs text-yellow-200"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-yellow-400" />
+            <div className="space-y-1">
+              <p className="font-medium text-pretty">
+                {usageProblemDetail ||
+                  "Unable to load real-time usage quota right now."}
+              </p>
+              <p className="text-yellow-200/80 text-pretty">
+                Click <strong>Retry Quota Sync</strong> or re-verify credentials
+                in AI Agent Config.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => refreshUsage.mutate()}
+            disabled={refreshUsage.isPending}
+          >
+            <RefreshCw
+              className={cn(
+                "h-3.5 w-3.5",
+                refreshUsage.isPending &&
+                  "animate-spin motion-reduce:animate-none"
+              )}
+            />
+            <span>Retry Quota Sync</span>
+          </Button>
         </div>
       ) : (
         <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">

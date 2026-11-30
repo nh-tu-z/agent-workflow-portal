@@ -41,6 +41,7 @@ import { StudioCustomNode } from "./nodes/studio-custom-node";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Input, Textarea } from "@/shared/ui/input";
+import { toast } from "@/shared/stores/use-toast-store";
 import { cn, formatDuration } from "@/shared/lib/utils";
 import { NativeSelect } from "@/shared/ui/native-select";
 import { Label } from "@/shared/ui/label";
@@ -121,6 +122,10 @@ export function WorkflowStudioWorkspace({
         edges: serialized.edges,
       });
       setStatusFeedback("Graph topology validated and saved.");
+      toast.success("Workflow Graph Saved", {
+        description: "DAG topology validated and persisted to the orchestrator.",
+        code: "DAG_SAVED",
+      });
     } catch (err) {
       setStatusFeedback(
         err instanceof Error ? err.message : "Failed to save graph."
@@ -134,36 +139,13 @@ export function WorkflowStudioWorkspace({
       const accepted = await startRun.mutateAsync(inputPayload);
       resetTelemetry(accepted.runId);
       setStreamPath(accepted.streamUrl);
-    } catch {
-      const simulatedRunId = "sim-run-001";
-      resetTelemetry(simulatedRunId);
-      nodes.forEach((node, idx) => {
-        setTimeout(() => {
-          applyStreamEvent({
-            eventType: "node.started",
-            runId: simulatedRunId,
-            nodeId: node.id,
-            nodeLabel: node.data.label,
-            status: "Running",
-            outputChunk: `Executing ${node.data.label}...`,
-            durationMs: 0,
-            timestampUtc: new Date().toISOString(),
-          });
-        }, idx * 700);
-
-        setTimeout(() => {
-          applyStreamEvent({
-            eventType: "node.completed",
-            runId: simulatedRunId,
-            nodeId: node.id,
-            nodeLabel: node.data.label,
-            status: "Succeeded",
-            outputChunk: `[${node.data.label}] Completed step synthesis.`,
-            durationMs: 420 + idx * 110,
-            timestampUtc: new Date().toISOString(),
-          });
-        }, idx * 700 + 500);
+      toast.info("Workflow Run Triggered", {
+        description: `Streaming real-time SSE telemetry for run ${accepted.runId.slice(0, 8)}.`,
+        code: "RUN_STARTED",
       });
+    } catch {
+      // Error toast is automatically dispatched by global MutationCache
+      setStatusFeedback("Failed to start workflow run. Verify Orchestrator connection.");
     }
   };
 
@@ -499,14 +481,14 @@ export function WorkflowStudioWorkspace({
                           >
                             RISK: {selectedToolMeta.riskLevel.toUpperCase()}
                           </Badge>
-                          <span className="text-[11px] text-term-muted">
+                          <span className="text-xs text-term-muted">
                             Max:{" "}
                             {selectedToolMeta.maxOutputTokens.toLocaleString()}{" "}
                             tok
                           </span>
                         </div>
                         {selectedToolMeta.requiresApproval && (
-                          <p className="text-[11px] text-red-300">
+                          <p className="text-xs text-red-300">
                             Requires HITL Operator Approval (pauses DAG in
                             WaitingForApproval).
                           </p>

@@ -97,24 +97,8 @@ export const FALLBACK_WORKFLOW_DETAIL: WorkflowDetailDto = {
 export function useWorkflowsListQuery() {
   return useQuery({
     queryKey: workflowKeys.lists(),
-    queryFn: async (): Promise<WorkflowSummaryDto[]> => {
-      try {
-        return await apiClient.get<WorkflowSummaryDto[]>("/api/v1/workflows");
-      } catch {
-        return [
-          {
-            id: FALLBACK_WORKFLOW_DETAIL.id,
-            name: FALLBACK_WORKFLOW_DETAIL.name,
-            description: FALLBACK_WORKFLOW_DETAIL.description,
-            status: FALLBACK_WORKFLOW_DETAIL.status,
-            version: FALLBACK_WORKFLOW_DETAIL.version,
-            nodeCount: FALLBACK_WORKFLOW_DETAIL.nodes.length,
-            edgeCount: FALLBACK_WORKFLOW_DETAIL.edges.length,
-            createdAtUtc: FALLBACK_WORKFLOW_DETAIL.createdAtUtc,
-          },
-        ];
-      }
-    },
+    queryFn: () => apiClient.get<WorkflowSummaryDto[]>("/api/v1/workflows"),
+    retry: false,
   });
 }
 
@@ -135,6 +119,7 @@ export function useCreateWorkflowMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Failed to Create Workflow DAG" },
     mutationFn: (payload: CreateWorkflowRequest) =>
       apiClient.post<WorkflowDetailDto, CreateWorkflowRequest>(
         "/api/v1/workflows",
@@ -150,6 +135,7 @@ export function useSaveWorkflowGraphMutation(workflowId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Failed to Save Workflow Graph" },
     mutationFn: (payload: UpdateWorkflowGraphRequest) =>
       apiClient.put<WorkflowDetailDto, UpdateWorkflowGraphRequest>(
         `/api/v1/workflows/${workflowId}/graph`,

@@ -75,6 +75,8 @@ export function WorkspacesManagementView() {
           { scroll: false }
         );
       }
+    } catch {
+      // Error toast is automatically dispatched by global MutationCache
     } finally {
       setDeletingId(null);
     }

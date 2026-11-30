@@ -56,6 +56,7 @@ export function useRefreshWorkspaceSessionsMutation(workspaceId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Failed to Refresh Workspace Sessions" },
     mutationFn: () =>
       apiClient.get<WorkspaceSessionsSummaryDto>(
         `/api/v1/workspaces/${workspaceId}/sessions?forceRefresh=true`
@@ -73,6 +74,7 @@ export function useCreateWorkspaceMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Failed to Register Workspace" },
     mutationFn: (payload: CreateWorkspaceRequest) =>
       apiClient.post<WorkspaceDto, CreateWorkspaceRequest>(
         "/api/v1/workspaces",
@@ -88,6 +90,7 @@ export function useUpdateWorkspaceMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Failed to Update Workspace" },
     mutationFn: ({
       id,
       payload,
@@ -109,6 +112,7 @@ export function useDeleteWorkspaceMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Failed to Delete Workspace" },
     mutationFn: (id: string) => apiClient.delete(`/api/v1/workspaces/${id}`),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: workspaceKeys.list() });

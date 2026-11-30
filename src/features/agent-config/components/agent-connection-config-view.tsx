@@ -32,6 +32,8 @@ import type {
   CredentialSourceType,
 } from "@/shared/api/schema";
 import { ApiClientError } from "@/shared/api/client";
+import { formatPlainErrorMessage } from "@/shared/api/format-api-error";
+import { toast } from "@/shared/stores/use-toast-store";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -92,10 +94,10 @@ export function AgentConnectionConfigView() {
 
   const extractErrorText = (err: unknown): string => {
     if (err instanceof ApiClientError) {
-      return err.detail || err.message;
+      return formatPlainErrorMessage(err.detail || err.message);
     }
     if (err instanceof Error) {
-      return err.message;
+      return formatPlainErrorMessage(err.message);
     }
     return "An unexpected error occurred.";
   };
@@ -185,10 +187,22 @@ export function AgentConnectionConfigView() {
       }
 
       setLastTestResult(result);
+      const formattedMsg = formatPlainErrorMessage(result.message);
       setFeedbackMessage({
         type: result.isConnected ? "success" : "error",
-        text: result.message,
+        text: formattedMsg,
       });
+      if (result.isConnected) {
+        toast.success("Connection Test Succeeded", {
+          description: formattedMsg,
+          code: "CONNECTED",
+        });
+      } else {
+        toast.error("Connection Test Failed", {
+          description: formattedMsg,
+          code: "CONNECTION_FAILED",
+        });
+      }
     } catch (err) {
       setFeedbackMessage({
         type: "error",

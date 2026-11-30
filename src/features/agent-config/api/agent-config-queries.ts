@@ -86,15 +86,11 @@ export function useSupportedAgentProvidersQuery() {
 export function useActiveAgentConfigQuery() {
   return useQuery({
     queryKey: agentConfigKeys.active(),
-    queryFn: async () => {
-      try {
-        return await apiClient.get<AgentConnectionConfigDto | null>(
-          "/api/v1/agent-configs/active"
-        );
-      } catch {
-        return null;
-      }
-    },
+    queryFn: () =>
+      apiClient.get<AgentConnectionConfigDto | null>(
+        "/api/v1/agent-configs/active"
+      ),
+    retry: false,
   });
 }
 
@@ -102,6 +98,7 @@ export function useCreateAgentConfigMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Failed to Create AI Agent Config" },
     mutationFn: (payload: UpsertAgentConnectionConfigRequest) =>
       apiClient.post<
         AgentConnectionConfigDto,
@@ -118,6 +115,7 @@ export function useUpdateAgentConfigMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Failed to Update AI Agent Config" },
     mutationFn: ({
       id,
       payload,
@@ -140,6 +138,7 @@ export function useDeleteAgentConfigMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Failed to Delete AI Agent Config" },
     mutationFn: (id: string) =>
       apiClient.delete(`/api/v1/agent-configs/${id}`),
     onSuccess: () => {
@@ -154,6 +153,7 @@ export function useTestSavedAgentConnectionMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Connection Test Failed" },
     mutationFn: (id: string) =>
       apiClient.post<AgentConnectionTestResultDto>(
         `/api/v1/agent-configs/${id}/test`
@@ -169,6 +169,7 @@ export function useTestPreviewAgentConnectionMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Connection Preview Test Failed" },
     mutationFn: (payload: UpsertAgentConnectionConfigRequest) =>
       apiClient.post<
         AgentConnectionTestResultDto,
@@ -200,6 +201,7 @@ export function useRefreshActiveAgentUsageMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Quota Refresh Failed" },
     mutationFn: () =>
       apiClient.get<AgentUsageSummaryDto>(
         "/api/v1/agent-configs/active/usage?forceRefresh=true"
@@ -235,6 +237,7 @@ export function useRefreshActiveAccountTokenUsageMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { errorTitle: "Token Telemetry Scan Failed" },
     mutationFn: () =>
       apiClient.get<AgentAccountTokenUsageDto>(
         "/api/v1/agent-configs/active/token-usage?forceRefresh=true"

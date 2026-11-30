@@ -6,6 +6,8 @@ import {
   ArrowUpRight,
   Bot,
   GitBranch,
+  RefreshCw,
+  ServerCrash,
   ShieldCheck,
 } from "lucide-react";
 import { useAgentsListQuery } from "@/features/agents/api/agent-queries";
@@ -14,20 +16,98 @@ import { useWorkflowRunsListQuery } from "@/features/executions/api/execution-qu
 import { useActiveAgentConfigQuery } from "@/features/agent-config/api/agent-config-queries";
 import { ActiveAgentUsageOverviewCard } from "@/features/agent-config/components/active-agent-usage-overview-card";
 import { AccountTokenUsageOverviewCard } from "@/features/agent-config/components/account-token-usage-overview-card";
-
+import { env } from "@/shared/config/env";
+import { toast } from "@/shared/stores/use-toast-store";
+import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 
+function formatPlainProviderError(rawMessage?: string | null): string | null {
+  if (!rawMessage) return null;
+  const lower = rawMessage.toLowerCase();
+  if (
+    lower.includes("the operation was canceled") ||
+    lower.includes("task was canceled") ||
+    lower.includes("timed out") ||
+    lower.includes("timeout")
+  ) {
+    if (lower.includes("google cloud code api")) {
+      return "Timed out reaching Google Cloud Code API";
+    }
+    return "Connection test timed out";
+  }
+  return rawMessage;
+}
+
 export default function PortalDashboardPage() {
-  const { data: agents = [] } = useAgentsListQuery();
-  const { data: workflows = [] } = useWorkflowsListQuery();
-  const { data: runs = [] } = useWorkflowRunsListQuery();
-  const { data: activeConfig, isLoading: isConfigLoading } =
-    useActiveAgentConfigQuery();
+  const {
+    data: agents,
+    isLoading: isAgentsLoading,
+    isError: isAgentsError,
+    refetch: refetchAgents,
+    isFetching: isAgentsFetching,
+  } = useAgentsListQuery();
+  const {
+    data: workflows,
+    isLoading: isWorkflowsLoading,
+    isError: isWorkflowsError,
+    refetch: refetchWorkflows,
+    isFetching: isWorkflowsFetching,
+  } = useWorkflowsListQuery();
+  const {
+    data: runs,
+    isLoading: isRunsLoading,
+    isError: isRunsError,
+    refetch: refetchRuns,
+    isFetching: isRunsFetching,
+  } = useWorkflowRunsListQuery();
+  const {
+    data: activeConfig,
+    isLoading: isConfigLoading,
+    isError: isConfigError,
+    refetch: refetchConfig,
+    isFetching: isConfigFetching,
+  } = useActiveAgentConfigQuery();
+
+  const isOrchestratorOffline =
+    isAgentsError || isWorkflowsError || isRunsError || isConfigError;
+  const isRetryingAll =
+    isAgentsFetching ||
+    isWorkflowsFetching ||
+    isRunsFetching ||
+    isConfigFetching;
+
+  const orchestratorHost = env.NEXT_PUBLIC_API_BASE_URL.replace(
+    /^https?:\/\//,
+    ""
+  );
+
+  const handleRetryOrchestrator = async () => {
+    const results = await Promise.all([
+      refetchAgents(),
+      refetchWorkflows(),
+      refetchRuns(),
+      refetchConfig(),
+    ]);
+
+    const firstError = results.find((r) => r.isError)?.error;
+    if (firstError) {
+      toast.apiError(firstError, `Orchestrator Offline (${orchestratorHost})`);
+    } else {
+      toast.success("Orchestrator Reconnected", {
+        description: `Live telemetry restored from ${orchestratorHost}.`,
+        code: "ONLINE",
+      });
+    }
+  };
+
+  const resolvedAgents = agents ?? [];
+  const resolvedWorkflows = workflows ?? [];
+  const resolvedRuns = runs ?? [];
 
   const primaryWorkflowId =
-    workflows[0]?.id ?? "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    resolvedWorkflows[0]?.id ?? "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 
   return (
     <div className="space-y-8">
@@ -49,6 +129,51 @@ export default function PortalDashboardPage() {
         </Link>
       </header>
 
+      {/* Explicit Backend Connectivity Alert Banner */}
+      {isOrchestratorOffline && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-red-500/40 bg-red-950/25 px-4 py-3.5"
+        >
+          <div className="flex items-start gap-3">
+            <ServerCrash className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-mono text-sm font-semibold text-red-200">
+                  Orchestrator Offline ({orchestratorHost})
+                </p>
+                <Badge variant="danger">BACKEND_UNREACHABLE</Badge>
+              </div>
+              <p className="text-xs leading-relaxed text-red-200/80 text-pretty">
+                Unable to reach the .NET Orchestrator backend at{" "}
+                <code className="rounded-sm border border-red-500/30 bg-term-void px-1.5 py-0.5 font-mono text-red-200">
+                  {env.NEXT_PUBLIC_API_BASE_URL}
+                </code>
+                . Live telemetry counts are paused instead of showing fallback
+                mock values.
+              </p>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleRetryOrchestrator}
+            disabled={isRetryingAll}
+            className="border-red-500/40 text-red-200 hover:bg-red-500/15"
+          >
+            <RefreshCw
+              className={cn(
+                "h-3.5 w-3.5",
+                isRetryingAll && "animate-spin motion-reduce:animate-none"
+              )}
+            />
+            <span>{isRetryingAll ? "Retrying..." : "Retry"}</span>
+          </Button>
+        </div>
+      )}
+
       {/* Unified Instrument Telemetry Strip */}
       <section aria-label="Control plane metrics">
         <div className="grid gap-px overflow-hidden rounded-lg border border-term-border bg-term-border sm:grid-cols-2 lg:grid-cols-4">
@@ -60,10 +185,12 @@ export default function PortalDashboardPage() {
               <Bot className="h-4 w-4 text-phosphor-bright" />
             </div>
             <p className="mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight text-term-bright">
-              {agents.length}
+              {isAgentsLoading ? "…" : isAgentsError ? "—" : resolvedAgents.length}
             </p>
-            <p className="mt-1.5 text-xs leading-relaxed text-term-muted">
-              Multi-provider specialists (OpenAI, Anthropic, Google)
+            <p className="mt-1.5 text-xs leading-relaxed text-term-muted text-pretty">
+              {isAgentsError
+                ? `Offline (${orchestratorHost})`
+                : "Multi-provider specialists (OpenAI, Anthropic, Google)"}
             </p>
           </div>
 
@@ -75,10 +202,16 @@ export default function PortalDashboardPage() {
               <GitBranch className="h-4 w-4 text-tealSig" />
             </div>
             <p className="mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight text-term-bright">
-              {workflows.length}
+              {isWorkflowsLoading
+                ? "…"
+                : isWorkflowsError
+                ? "—"
+                : resolvedWorkflows.length}
             </p>
-            <p className="mt-1.5 text-xs leading-relaxed text-term-muted">
-              Cycle-checked topological execution graphs
+            <p className="mt-1.5 text-xs leading-relaxed text-term-muted text-pretty">
+              {isWorkflowsError
+                ? `Offline (${orchestratorHost})`
+                : "Cycle-checked topological execution graphs"}
             </p>
           </div>
 
@@ -90,10 +223,12 @@ export default function PortalDashboardPage() {
               <Activity className="h-4 w-4 text-term-silver" />
             </div>
             <p className="mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight text-term-bright">
-              {runs.length}
+              {isRunsLoading ? "…" : isRunsError ? "—" : resolvedRuns.length}
             </p>
-            <p className="mt-1.5 text-xs leading-relaxed text-term-muted">
-              Real-time producer-consumer channel worker
+            <p className="mt-1.5 text-xs leading-relaxed text-term-muted text-pretty">
+              {isRunsError
+                ? `Offline (${orchestratorHost})`
+                : "Real-time producer-consumer channel worker"}
             </p>
           </div>
 
@@ -109,6 +244,15 @@ export default function PortalDashboardPage() {
               <p className="mt-3 font-mono text-base font-semibold tracking-tight text-term-muted">
                 Loading…
               </p>
+            ) : isConfigError ? (
+              <>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Badge variant="danger">ORCHESTRATOR OFFLINE</Badge>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-term-muted text-pretty">
+                  Unreachable at {orchestratorHost}
+                </p>
+              </>
             ) : activeConfig ? (
               <>
                 <p className="mt-3 font-mono text-base font-semibold tracking-tight text-term-bright">
@@ -125,9 +269,9 @@ export default function PortalDashboardPage() {
                     {activeConfig.connectionStatus.toUpperCase()}
                   </Badge>
                 </p>
-                <p className="mt-1.5 text-xs leading-relaxed text-term-muted">
+                <p className="mt-1.5 text-xs leading-relaxed text-term-muted text-pretty">
                   {activeConfig.lastErrorMessage
-                    ? `Error: ${activeConfig.lastErrorMessage}`
+                    ? formatPlainProviderError(activeConfig.lastErrorMessage)
                     : "Orchestrator connection operational"}
                 </p>
               </>
@@ -166,13 +310,25 @@ export default function PortalDashboardPage() {
             </Link>
           </div>
 
-          {workflows.length === 0 ? (
+          {isWorkflowsLoading ? (
+            <p
+              role="status"
+              aria-busy="true"
+              className="font-mono text-xs text-term-muted"
+            >
+              Loading workflow DAGs…
+            </p>
+          ) : isWorkflowsError ? (
+            <p className="text-xs text-red-300 text-pretty">
+              Orchestrator Offline ({orchestratorHost}). Unable to load workflows.
+            </p>
+          ) : resolvedWorkflows.length === 0 ? (
             <p className="text-xs text-term-muted">
               No workflows created yet. Click “Create Workflow” in the Workflows page to get started.
             </p>
           ) : (
             <ul className="space-y-2">
-              {workflows.slice(0, 4).map((wf) => (
+              {resolvedWorkflows.slice(0, 4).map((wf) => (
                 <li
                   key={wf.id}
                   className="flex items-center justify-between rounded-md border border-term-border bg-term-void p-2"
@@ -214,13 +370,25 @@ export default function PortalDashboardPage() {
             </Link>
           </div>
 
-          {runs.length === 0 ? (
+          {isRunsLoading ? (
+            <p
+              role="status"
+              aria-busy="true"
+              className="font-mono text-xs text-term-muted"
+            >
+              Loading recent execution runs…
+            </p>
+          ) : isRunsError ? (
+            <p className="text-xs text-red-300 text-pretty">
+              Orchestrator Offline ({orchestratorHost}). Unable to load execution runs.
+            </p>
+          ) : resolvedRuns.length === 0 ? (
             <p className="text-xs text-term-muted">
               No execution runs recorded yet. Launch a workflow to see live telemetry here.
             </p>
           ) : (
             <ul className="space-y-2">
-              {runs.slice(0, 5).map((run) => {
+              {resolvedRuns.slice(0, 5).map((run) => {
                 const durationMs =
                   run.startedAtUtc && run.completedAtUtc
                     ? new Date(run.completedAtUtc).getTime() -
