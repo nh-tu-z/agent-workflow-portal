@@ -20,8 +20,19 @@ import {
   useWorkspaceSessionsQuery,
 } from "../api/workspace-queries";
 import type { WorkspaceDto } from "@/shared/api/schema";
-import { Badge, Button, Card, Input } from "@/shared/ui/primitives";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Input } from "@/shared/ui/input";
 import { cn } from "@/shared/lib/utils";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/shared/ui/table";
 
 function formatCompactTokens(value: number): string {
   if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(2)}B`;
@@ -270,33 +281,33 @@ export function WorkspaceSessionsPanel({
           </div>
         ) : (
           <div className="overflow-x-auto rounded-md border border-term-border bg-term-void">
-            <table className="w-full text-left font-mono text-xs">
-              <thead>
-                <tr className="border-b border-term-border bg-term-surface/60 text-term-muted">
-                  <th className="w-8 px-2.5 py-2.5" />
-                  <th className="px-3 py-2.5 font-semibold">Session</th>
-                  <th className="px-3 py-2.5 font-semibold">Model</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">
+            <Table className="w-full text-left font-mono text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-term-border bg-term-surface/60 text-term-muted">
+                  <TableHead className="w-8 px-2.5 py-2.5" />
+                  <TableHead className="px-3 py-2.5 font-semibold">Session</TableHead>
+                  <TableHead className="px-3 py-2.5 font-semibold">Model</TableHead>
+                  <TableHead className="px-3 py-2.5 text-right font-semibold">
                     Turns / Steps
-                  </th>
-                  <th className="px-3 py-2.5 text-right font-semibold">
+                  </TableHead>
+                  <TableHead className="px-3 py-2.5 text-right font-semibold">
                     Total Tokens
-                  </th>
-                  <th className="px-3 py-2.5 text-right font-semibold">
+                  </TableHead>
+                  <TableHead className="px-3 py-2.5 text-right font-semibold">
                     Cache Hit %
-                  </th>
-                  <th className="px-3 py-2.5 text-right font-semibold">
+                  </TableHead>
+                  <TableHead className="px-3 py-2.5 text-right font-semibold">
                     Updated
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-term-border">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-term-border">
                 {summary.sessions.map((session) => {
                   const isExpanded = expandedSessionId === session.sessionId;
 
                   return (
                     <Fragment key={session.sessionId}>
-                      <tr
+                      <TableRow
                         onClick={() =>
                           setExpandedSessionId(
                             isExpanded ? null : session.sessionId
@@ -307,15 +318,15 @@ export function WorkspaceSessionsPanel({
                           isExpanded && "bg-term-surface/40"
                         )}
                       >
-                        <td className="px-2.5 py-3 text-term-muted">
+                        <TableCell className="px-2.5 py-3 text-term-muted">
                           {isExpanded ? (
                             <ChevronDown className="h-3.5 w-3.5 text-phosphor-bright" />
                           ) : (
                             <ChevronRight className="h-3.5 w-3.5" />
                           )}
-                        </td>
+                        </TableCell>
 
-                        <td className="max-w-xs px-3 py-3">
+                        <TableCell className="max-w-xs px-3 py-3">
                           <p
                             className="truncate font-sans text-xs font-medium text-term-bright"
                             title={session.title}
@@ -329,21 +340,21 @@ export function WorkspaceSessionsPanel({
                             <span className="text-term-border">•</span>
                             <span>{session.sourceBrain}</span>
                           </div>
-                        </td>
+                        </TableCell>
 
-                        <td className="px-3 py-3 text-term-text">
+                        <TableCell className="px-3 py-3 text-term-text">
                           {session.model}
-                        </td>
+                        </TableCell>
 
-                        <td className="px-3 py-3 text-right tabular-nums text-term-text">
+                        <TableCell className="px-3 py-3 text-right tabular-nums text-term-text">
                           {session.userTurnsCount} / {session.llmStepsCount}
-                        </td>
+                        </TableCell>
 
-                        <td className="px-3 py-3 text-right tabular-nums text-term-bright">
+                        <TableCell className="px-3 py-3 text-right tabular-nums text-term-bright">
                           {formatCompactTokens(session.totalTokens)}
-                        </td>
+                        </TableCell>
 
-                        <td className="px-3 py-3 text-right tabular-nums">
+                        <TableCell className="px-3 py-3 text-right tabular-nums">
                           <Badge
                             variant={
                               session.cacheHitRatePercentage >= 70
@@ -356,18 +367,18 @@ export function WorkspaceSessionsPanel({
                           >
                             {session.cacheHitRatePercentage.toFixed(1)}%
                           </Badge>
-                        </td>
+                        </TableCell>
 
-                        <td className="px-3 py-3 text-right tabular-nums text-term-muted">
+                        <TableCell className="px-3 py-3 text-right tabular-nums text-term-muted">
                           {session.updatedAtUtc
                             ? new Date(session.updatedAtUtc).toLocaleDateString()
                             : "—"}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
 
                       {isExpanded && (
-                        <tr className="bg-term-surface/30">
-                          <td colSpan={7} className="px-5 py-4">
+                        <TableRow className="bg-term-surface/30">
+                          <TableCell colSpan={7} className="px-5 py-4">
                             <div className="space-y-3 text-xs">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
@@ -464,14 +475,14 @@ export function WorkspaceSessionsPanel({
                                 </div>
                               )}
                             </div>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       )}
                     </Fragment>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </Card>

@@ -11,7 +11,7 @@ import { AddWorkspaceModal } from "./add-workspace-modal";
 import { WorkspaceListPanel } from "./workspace-list-panel";
 import { WorkspaceSessionsPanel } from "./workspace-sessions-panel";
 import type { WorkspaceDto } from "@/shared/api/schema";
-import { Button } from "@/shared/ui/primitives";
+import { Button } from "@/shared/ui/button";
 
 export function WorkspacesManagementView() {
   const router = useRouter();
@@ -104,8 +104,8 @@ export function WorkspacesManagementView() {
 
         <Button
           type="button"
-          variant="primary"
-          size="md"
+          variant="default"
+          size="default"
           onClick={() => setIsAddModalOpen(true)}
         >
           <FolderPlus className="h-4 w-4" />

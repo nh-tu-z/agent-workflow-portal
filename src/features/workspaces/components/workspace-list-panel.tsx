@@ -10,7 +10,10 @@ import {
   Trash2,
 } from "lucide-react";
 import type { WorkspaceDto } from "@/shared/api/schema";
-import { Badge, Button, Card, Input } from "@/shared/ui/primitives";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Input } from "@/shared/ui/input";
 import { cn } from "@/shared/lib/utils";
 
 function formatRelativeTime(isoDate?: string | null): string {
@@ -117,7 +120,7 @@ export function WorkspaceListPanel({
           </p>
           <Button
             type="button"
-            variant="primary"
+            variant="default"
             size="sm"
             onClick={onOpenAddModal}
             className="mt-4"
@@ -216,7 +219,7 @@ export function WorkspaceListPanel({
                     <div className="flex shrink-0 items-center gap-1">
                       <Button
                         type="button"
-                        variant="danger"
+                        variant="destructive"
                         size="sm"
                         disabled={isDeleting}
                         onClick={() => {

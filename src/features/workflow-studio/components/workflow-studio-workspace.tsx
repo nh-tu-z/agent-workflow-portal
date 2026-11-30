@@ -38,8 +38,12 @@ import { useRegisteredToolsListQuery } from "@/features/tools/api/tool-queries";
 import { useExecutionSseStream } from "@/features/executions/hooks/use-execution-sse-stream";
 import { useWorkflowStudioStore } from "../store/use-workflow-studio-store";
 import { StudioCustomNode } from "./nodes/studio-custom-node";
-import { Badge, Button, Input, Textarea } from "@/shared/ui/primitives";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Input, Textarea } from "@/shared/ui/input";
 import { cn, formatDuration } from "@/shared/lib/utils";
+import { NativeSelect } from "@/shared/ui/native-select";
+import { Label } from "@/shared/ui/label";
 
 export function WorkflowStudioWorkspace({
   workflowId,
@@ -345,12 +349,12 @@ export function WorkflowStudioWorkspace({
             {selectedNode ? (
               <div className="mt-3 space-y-3">
                 <div>
-                  <label
+                  <Label
                     htmlFor="inspector-node-id"
                     className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                   >
                     Node ID &amp; Type
-                  </label>
+                  </Label>
                   <div className="flex items-center gap-2">
                     <Input
                       id="inspector-node-id"
@@ -363,12 +367,12 @@ export function WorkflowStudioWorkspace({
                 </div>
 
                 <div>
-                  <label
+                  <Label
                     htmlFor="inspector-node-label"
                     className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                   >
                     Display Label
-                  </label>
+                  </Label>
                   <Input
                     id="inspector-node-label"
                     value={selectedNode.data.label}
@@ -381,13 +385,13 @@ export function WorkflowStudioWorkspace({
                 {selectedNode.data.nodeType === "Agent" && (
                   <>
                     <div>
-                      <label
+                      <Label
                         htmlFor="inspector-agent-select"
                         className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                       >
                         Bind Specialist Agent
-                      </label>
-                      <select
+                      </Label>
+                      <NativeSelect
                         id="inspector-agent-select"
                         value={selectedNode.data.agentId ?? ""}
                         onChange={(e) => {
@@ -408,16 +412,16 @@ export function WorkflowStudioWorkspace({
                             {ag.name} ({ag.modelProvider}/{ag.modelId})
                           </option>
                         ))}
-                      </select>
+                      </NativeSelect>
                     </div>
 
                     <div>
-                      <label
+                      <Label
                         htmlFor="inspector-node-prompt"
                         className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                       >
                         Node Prompt Instruction
-                      </label>
+                      </Label>
                       <Textarea
                         id="inspector-node-prompt"
                         rows={4}
@@ -436,13 +440,13 @@ export function WorkflowStudioWorkspace({
                 {selectedNode.data.nodeType === "Tool" && (
                   <>
                     <div>
-                      <label
+                      <Label
                         htmlFor="inspector-tool-select"
                         className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                       >
                         Select Registered / MCP Tool
-                      </label>
-                      <select
+                      </Label>
+                      <NativeSelect
                         id="inspector-tool-select"
                         value={selectedNode.data.config?.toolName ?? ""}
                         onChange={(e) => {
@@ -467,7 +471,7 @@ export function WorkflowStudioWorkspace({
                             [{t.category} | Risk:{t.riskLevel}] {t.uniqueName}
                           </option>
                         ))}
-                      </select>
+                      </NativeSelect>
                     </div>
 
                     {selectedToolMeta && (
@@ -511,12 +515,12 @@ export function WorkflowStudioWorkspace({
                     )}
 
                     <div>
-                      <label
+                      <Label
                         htmlFor="inspector-tool-args"
                         className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                       >
                         Tool Arguments JSON Template
-                      </label>
+                      </Label>
                       <Textarea
                         id="inspector-tool-args"
                         rows={3}
@@ -548,12 +552,12 @@ export function WorkflowStudioWorkspace({
             )}
 
             <div className="mt-6 border-t border-term-border pt-4">
-              <label
+              <Label
                 htmlFor="studio-input-payload"
                 className="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-term-muted"
               >
                 Run Input Payload (JSON)
-              </label>
+              </Label>
               <Textarea
                 id="studio-input-payload"
                 rows={3}

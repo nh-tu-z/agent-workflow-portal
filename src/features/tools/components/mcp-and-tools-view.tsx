@@ -2,13 +2,12 @@
 
 import { useState } from "react";
 import {
-  AlertTriangle,
+  AlertCircle,
   Bot,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Database,
-  FileCode2,
   Layers,
   Loader2,
   Play,
@@ -19,8 +18,6 @@ import {
   Server,
   Settings2,
   ShieldAlert,
-  ShieldCheck,
-  Terminal,
   Trash2,
   Wrench,
   Zap,
@@ -38,6 +35,7 @@ import {
   useTestMcpServerConnectionMutation,
   useUpdateToolGovernanceMutation,
 } from "../api/tool-queries";
+import { ApiClientError } from "@/shared/api/client";
 import type {
   McpTransportType,
   RegisteredToolDto,
@@ -46,8 +44,21 @@ import type {
   ToolRiskLevel,
   ToolSourceType,
 } from "@/shared/api/schema";
-import { Badge, Button, Card, Input, Textarea } from "@/shared/ui/primitives";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
+import { Input, Textarea } from "@/shared/ui/input";
 import { cn, formatDateTime } from "@/shared/lib/utils";
+import { NativeSelect } from "@/shared/ui/native-select";
+import { Label } from "@/shared/ui/label";
+import { Checkbox } from "@/shared/ui/checkbox";
 
 export function McpAndToolsView() {
   const [activeTab, setActiveTab] = useState<"registry" | "mcp-servers">(
@@ -161,26 +172,50 @@ export function McpAndToolsView() {
     setEditingTool(null);
   };
 
+  const resetToolForm = () => {
+    setNewToolUniqueName("");
+    setNewToolDisplayName("");
+    setNewToolDesc("");
+    setNewToolCategory("Data");
+    setNewToolRisk("Low");
+    setNewToolMaxTokens(25000);
+    setNewToolSchema(
+      '{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}'
+    );
+    registerCustomTool.reset();
+  };
+
+  const handleCloseToolModal = () => {
+    resetToolForm();
+    setShowCreateTool(false);
+  };
+
   const handleRegisterCustomTool = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newToolUniqueName.trim() || !newToolDisplayName.trim()) return;
 
-    await registerCustomTool.mutateAsync({
-      uniqueName: newToolUniqueName,
-      displayName: newToolDisplayName,
-      description: newToolDesc,
-      category: newToolCategory,
-      riskLevel: newToolRisk,
-      requiresApproval: newToolRisk === "High",
-      maxOutputTokens: Math.min(25000, Math.max(256, newToolMaxTokens)),
-      inputJsonSchema: newToolSchema,
-      isEnabled: true,
-    });
+    try {
+      const created = await registerCustomTool.mutateAsync({
+        uniqueName: newToolUniqueName.trim(),
+        displayName: newToolDisplayName.trim(),
+        description: newToolDesc.trim(),
+        category: newToolCategory,
+        riskLevel: newToolRisk,
+        requiresApproval: newToolRisk === "High",
+        maxOutputTokens: Math.min(25000, Math.max(256, newToolMaxTokens)),
+        inputJsonSchema: newToolSchema,
+        isEnabled: true,
+      });
 
-    setNewToolUniqueName("");
-    setNewToolDisplayName("");
-    setNewToolDesc("");
-    setShowCreateTool(false);
+      resetToolForm();
+      setShowCreateTool(false);
+      setActiveTab("registry");
+      setServerFeedback(
+        `Registered tool "${created.displayName}" (${created.uniqueName}) in the Tool Registry.`
+      );
+    } catch {
+      // Error surfaced via registerCustomTool.error
+    }
   };
 
   const openTestTool = (tool: RegisteredToolDto) => {
@@ -238,6 +273,22 @@ export function McpAndToolsView() {
     }
   };
 
+  const resetServerForm = () => {
+    setServerName("");
+    setServerDesc("");
+    setTransportType("Stdio");
+    setStdioCommand("npx");
+    setStdioArgs("-y @modelcontextprotocol/server-filesystem .");
+    setEndpointUrl("http://localhost:5080/api/v1/mcp-loopback");
+    setAuthHeader("");
+    createMcpServer.reset();
+  };
+
+  const handleCloseServerModal = () => {
+    resetServerForm();
+    setShowCreateServer(false);
+  };
+
   const handleCreateServer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!serverName.trim()) return;
@@ -247,20 +298,27 @@ export function McpAndToolsView() {
       headers["Authorization"] = authHeader.trim();
     }
 
-    await createMcpServer.mutateAsync({
-      name: serverName,
-      description: serverDesc,
-      transportType,
-      isEnabled: true,
-      command: transportType === "Stdio" ? stdioCommand : null,
-      arguments: transportType === "Stdio" ? stdioArgs : null,
-      endpointUrl: transportType !== "Stdio" ? endpointUrl : null,
-      headers: transportType !== "Stdio" ? headers : null,
-    });
+    try {
+      const created = await createMcpServer.mutateAsync({
+        name: serverName.trim(),
+        description: serverDesc.trim(),
+        transportType,
+        isEnabled: true,
+        command: transportType === "Stdio" ? stdioCommand.trim() : null,
+        arguments: transportType === "Stdio" ? stdioArgs.trim() : null,
+        endpointUrl: transportType !== "Stdio" ? endpointUrl.trim() : null,
+        headers: transportType !== "Stdio" ? headers : null,
+      });
 
-    setServerName("");
-    setServerDesc("");
-    setShowCreateServer(false);
+      resetServerForm();
+      setShowCreateServer(false);
+      setActiveTab("mcp-servers");
+      setServerFeedback(
+        `Connected MCP server "${created.name}" (${created.transportType}) and refreshed server list.`
+      );
+    } catch {
+      // Error surfaced via createMcpServer.error
+    }
   };
 
   const handleTestServer = async (id: string) => {
@@ -286,19 +344,33 @@ export function McpAndToolsView() {
   ).length;
   const highRiskCount = tools.filter((t) => t.riskLevel === "High").length;
 
+  const toolErrorMessage =
+    registerCustomTool.error instanceof ApiClientError
+      ? registerCustomTool.error.detail || registerCustomTool.error.message
+      : registerCustomTool.error instanceof Error
+      ? registerCustomTool.error.message
+      : null;
+
+  const serverErrorMessage =
+    createMcpServer.error instanceof ApiClientError
+      ? createMcpServer.error.detail || createMcpServer.error.message
+      : createMcpServer.error instanceof Error
+      ? createMcpServer.error.message
+      : null;
+
   return (
     <div className="space-y-6">
       {/* Header & Architecture Layer 2 Overview */}
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-term-border pb-5">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-mono text-2xl font-bold tracking-tight text-term-bright">
+              MCP Client &amp; Tool Registry
+            </h1>
             <Badge variant="info">LAYER 2 &amp; 6 • ANTHROPIC AGENT GUIDE</Badge>
             <Badge variant="success">OUTPUT GUARD &lt; 25,000 TOKENS</Badge>
           </div>
-          <h1 className="mt-2 font-mono text-2xl font-bold tracking-tight text-term-bright">
-            MCP Client &amp; Tool Registry
-          </h1>
-          <p className="mt-1 max-w-3xl text-sm text-term-muted">
+          <p className="mt-1.5 max-w-3xl text-sm text-term-muted">
             Connect Stdio and SSE/HTTP Model Context Protocol servers, classify{" "}
             <span className="font-mono text-term-silver">
               Data / Action / Agent-as-a-Tool
@@ -319,21 +391,23 @@ export function McpAndToolsView() {
           <Button
             variant="outline"
             onClick={() => {
-              setActiveTab("mcp-servers");
+              registerCustomTool.reset();
+              createMcpServer.reset();
               setShowCreateServer(true);
             }}
           >
             <Server className="h-4 w-4" />
-            <span>+ Connect MCP Server</span>
+            <span>Connect MCP Server</span>
           </Button>
           <Button
             onClick={() => {
-              setActiveTab("registry");
-              setShowCreateTool((v) => !v);
+              registerCustomTool.reset();
+              createMcpServer.reset();
+              setShowCreateTool(true);
             }}
           >
             <Plus className="h-4 w-4" />
-            <span>+ Register Tool</span>
+            <span>Register Tool</span>
           </Button>
         </div>
       </header>
@@ -440,178 +514,26 @@ export function McpAndToolsView() {
         </button>
       </div>
 
+      {serverFeedback && (
+        <div className="flex items-center justify-between gap-3 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 font-mono text-xs text-phosphor-bright">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{serverFeedback}</span>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setServerFeedback(null)}
+            className="h-6 px-2 text-xs text-term-muted hover:text-term-bright"
+          >
+            Dismiss
+          </Button>
+        </div>
+      )}
+
       {activeTab === "registry" ? (
         <div className="space-y-5">
-          {/* Create Custom Tool Form */}
-          {showCreateTool && (
-            <Card className="border-emerald-500/35 bg-term-surface">
-              <form onSubmit={handleRegisterCustomTool} className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 font-mono text-sm font-semibold text-phosphor-bright">
-                    <Wrench className="h-4 w-4" />
-                    <span>
-                      Register Custom Tool with Governance &amp; 25k Token Cap
-                    </span>
-                  </div>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-3">
-                  <div>
-                    <label
-                      htmlFor="tool-unique-name"
-                      className="mb-1.5 block font-mono text-xs text-term-silver"
-                    >
-                      Unique Tool Identifier *
-                    </label>
-                    <Input
-                      id="tool-unique-name"
-                      placeholder="e.g. sql_read_replica_query"
-                      value={newToolUniqueName}
-                      onChange={(e) => setNewToolUniqueName(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="tool-display-name"
-                      className="mb-1.5 block font-mono text-xs text-term-silver"
-                    >
-                      Display Name *
-                    </label>
-                    <Input
-                      id="tool-display-name"
-                      placeholder="e.g. Read-Replica SQL Query"
-                      value={newToolDisplayName}
-                      onChange={(e) => setNewToolDisplayName(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="tool-max-tokens"
-                      className="mb-1.5 block font-mono text-xs text-term-silver"
-                    >
-                      Max Output Tokens (&le; 25,000 hard limit)
-                    </label>
-                    <Input
-                      id="tool-max-tokens"
-                      type="number"
-                      min={256}
-                      max={25000}
-                      value={newToolMaxTokens}
-                      onChange={(e) =>
-                        setNewToolMaxTokens(Number(e.target.value))
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="tool-category"
-                      className="mb-1.5 block font-mono text-xs text-term-silver"
-                    >
-                      Tool Category (Data / Action / Agent-as-a-Tool)
-                    </label>
-                    <select
-                      id="tool-category"
-                      value={newToolCategory}
-                      onChange={(e) =>
-                        setNewToolCategory(e.target.value as ToolCategory)
-                      }
-                      className="w-full rounded-md border border-term-control bg-term-void px-3 py-2 font-mono text-xs text-term-text focus:border-phosphor focus:outline-none"
-                    >
-                      <option value="Data">
-                        Data Tool (Read-Only / Retrieval / Search)
-                      </option>
-                      <option value="Action">
-                        Action Tool (Side-Effects / Mutation / External API)
-                      </option>
-                      <option value="AgentAsTool">
-                        Agent-as-a-Tool (Sub-Agent Delegation)
-                      </option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="tool-risk"
-                      className="mb-1.5 block font-mono text-xs text-term-silver"
-                    >
-                      Safeguard Risk Level (Low / Medium / High)
-                    </label>
-                    <select
-                      id="tool-risk"
-                      value={newToolRisk}
-                      onChange={(e) =>
-                        setNewToolRisk(e.target.value as ToolRiskLevel)
-                      }
-                      className="w-full rounded-md border border-term-control bg-term-void px-3 py-2 font-mono text-xs text-term-text focus:border-phosphor focus:outline-none"
-                    >
-                      <option value="Low">
-                        Low Risk — Auto-execute (Read-only / Safe)
-                      </option>
-                      <option value="Medium">
-                        Medium Risk — Reversible side-effects (Logged)
-                      </option>
-                      <option value="High">
-                        High Risk — Destructive / Critical (Requires HITL
-                        Approval)
-                      </option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="tool-desc"
-                    className="mb-1.5 block font-mono text-xs text-term-silver"
-                  >
-                    Description
-                  </label>
-                  <Input
-                    id="tool-desc"
-                    placeholder="Describe what this tool does and its operational boundaries..."
-                    value={newToolDesc}
-                    onChange={(e) => setNewToolDesc(e.target.value)}
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="tool-schema"
-                    className="mb-1.5 block font-mono text-xs text-term-silver"
-                  >
-                    Input JSON Schema
-                  </label>
-                  <Textarea
-                    id="tool-schema"
-                    rows={2}
-                    className="font-mono text-xs"
-                    value={newToolSchema}
-                    onChange={(e) => setNewToolSchema(e.target.value)}
-                  />
-                </div>
-
-                <div className="flex justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setShowCreateTool(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={registerCustomTool.isPending}>
-                    {registerCustomTool.isPending
-                      ? "Registering..."
-                      : "Save Tool to Registry"}
-                  </Button>
-                </div>
-              </form>
-            </Card>
-          )}
-
           {/* Filter Bar */}
           <Card className="flex flex-wrap items-center justify-between gap-3 p-3.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -625,7 +547,7 @@ export function McpAndToolsView() {
                 />
               </div>
 
-              <select
+              <NativeSelect
                 aria-label="Filter by Tool Category"
                 value={categoryFilter}
                 onChange={(e) =>
@@ -637,9 +559,9 @@ export function McpAndToolsView() {
                 <option value="Data">Category: Data (Read-Only)</option>
                 <option value="Action">Category: Action (Side-Effect)</option>
                 <option value="AgentAsTool">Category: Agent-as-a-Tool</option>
-              </select>
+              </NativeSelect>
 
-              <select
+              <NativeSelect
                 aria-label="Filter by Risk Level"
                 value={riskFilter}
                 onChange={(e) =>
@@ -651,9 +573,9 @@ export function McpAndToolsView() {
                 <option value="Low">Risk: Low</option>
                 <option value="Medium">Risk: Medium</option>
                 <option value="High">Risk: High (HITL Approval)</option>
-              </select>
+              </NativeSelect>
 
-              <select
+              <NativeSelect
                 aria-label="Filter by Tool Source"
                 value={sourceFilter}
                 onChange={(e) =>
@@ -665,7 +587,7 @@ export function McpAndToolsView() {
                 <option value="BuiltIn">Source: Built-In</option>
                 <option value="McpServer">Source: MCP Server</option>
                 <option value="AgentAsTool">Source: Agent-as-a-Tool</option>
-              </select>
+              </NativeSelect>
             </div>
           </Card>
 
@@ -745,7 +667,7 @@ export function McpAndToolsView() {
                           {tool.description}
                         </p>
 
-                        <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[11px] text-term-muted">
+                        <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-xs text-term-muted">
                           <span className="rounded border border-term-border bg-term-void px-2 py-0.5">
                             SOURCE: {tool.sourceType.toUpperCase()}
                             {tool.mcpServerName
@@ -832,13 +754,13 @@ export function McpAndToolsView() {
                       </div>
 
                       <div>
-                        <label
+                        <Label
                           htmlFor="gov-category"
                           className="mb-1.5 block font-mono text-xs text-term-silver"
                         >
                           Classification (Data vs Action vs Agent-as-a-Tool)
-                        </label>
-                        <select
+                        </Label>
+                        <NativeSelect
                           id="gov-category"
                           value={editCategory}
                           onChange={(e) =>
@@ -855,17 +777,17 @@ export function McpAndToolsView() {
                           <option value="AgentAsTool">
                             Agent-as-a-Tool (Specialist Delegation)
                           </option>
-                        </select>
+                        </NativeSelect>
                       </div>
 
                       <div>
-                        <label
+                        <Label
                           htmlFor="gov-risk"
                           className="mb-1.5 block font-mono text-xs text-term-silver"
                         >
                           Risk Level Safeguard (Low / Medium / High)
-                        </label>
-                        <select
+                        </Label>
+                        <NativeSelect
                           id="gov-risk"
                           value={editRisk}
                           onChange={(e) => {
@@ -882,16 +804,16 @@ export function McpAndToolsView() {
                           <option value="High">
                             High Risk (Pauses DAG for HITL Approval)
                           </option>
-                        </select>
+                        </NativeSelect>
                       </div>
 
                       <div>
-                        <label
+                        <Label
                           htmlFor="gov-max-tokens"
                           className="mb-1.5 block font-mono text-xs text-term-silver"
                         >
                           Max Output Tokens Budget (Hard Limit &le; 25,000)
-                        </label>
+                        </Label>
                         <Input
                           id="gov-max-tokens"
                           type="number"
@@ -902,34 +824,24 @@ export function McpAndToolsView() {
                             setEditMaxTokens(Number(e.target.value))
                           }
                         />
-                        <p className="mt-1 font-mono text-[11px] text-term-muted">
+                        <p className="mt-1 font-mono text-xs text-term-muted">
                           Outputs exceeding this threshold are automatically
                           truncated and stored in the pagination cursor cache.
                         </p>
                       </div>
 
                       <div className="space-y-2 rounded-md border border-term-border bg-term-void p-3 font-mono text-xs">
-                        <label className="flex items-center gap-2 text-term-text">
-                          <input
-                            type="checkbox"
-                            checked={editRequiresApproval}
-                            onChange={(e) =>
-                              setEditRequiresApproval(e.target.checked)
-                            }
-                          />
+                        <Label className="flex items-center gap-2 text-term-text">
+                          <Checkbox checked={editRequiresApproval} onCheckedChange={(value) => setEditRequiresApproval(value === true)} />
                           <span>
                             Require HITL Operator Approval (WaitingForApproval)
                           </span>
-                        </label>
+                        </Label>
 
-                        <label className="flex items-center gap-2 text-term-text">
-                          <input
-                            type="checkbox"
-                            checked={editEnabled}
-                            onChange={(e) => setEditEnabled(e.target.checked)}
-                          />
+                        <Label className="flex items-center gap-2 text-term-text">
+                          <Checkbox checked={editEnabled} onCheckedChange={(value) => setEditEnabled(value === true)} />
                           <span>Tool Enabled in Registry</span>
-                        </label>
+                        </Label>
                       </div>
 
                       <div className="flex justify-end gap-2 pt-2">
@@ -968,12 +880,12 @@ export function McpAndToolsView() {
                     </div>
 
                     <div>
-                      <label
+                      <Label
                         htmlFor="test-tool-args"
                         className="mb-1.5 block font-mono text-xs text-term-silver"
                       >
                         Arguments Payload (JSON)
-                      </label>
+                      </Label>
                       <Textarea
                         id="test-tool-args"
                         rows={3}
@@ -1116,174 +1028,33 @@ export function McpAndToolsView() {
       ) : (
         /* Tab 2: MCP Servers (Stdio & SSE / StreamableHttp) */
         <div className="space-y-5">
-          {serverFeedback && (
-            <div className="flex items-center gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 font-mono text-xs text-phosphor-bright">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              <span>{serverFeedback}</span>
-            </div>
-          )}
-
-          {showCreateServer && (
-            <Card className="border-emerald-500/35 bg-term-surface">
-              <form onSubmit={handleCreateServer} className="space-y-4">
-                <div className="flex items-center gap-2 font-mono text-sm font-semibold text-phosphor-bright">
-                  <Server className="h-4 w-4" />
-                  <span>
-                    Register Model Context Protocol (MCP) Server Connection
-                  </span>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="mcp-name"
-                      className="mb-1.5 block font-mono text-xs text-term-silver"
-                    >
-                      MCP Server Name *
-                    </label>
-                    <Input
-                      id="mcp-name"
-                      placeholder="e.g. Postgres Read-Replica MCP"
-                      value={serverName}
-                      onChange={(e) => setServerName(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="mcp-transport"
-                      className="mb-1.5 block font-mono text-xs text-term-silver"
-                    >
-                      MCP Transport Protocol *
-                    </label>
-                    <select
-                      id="mcp-transport"
-                      value={transportType}
-                      onChange={(e) =>
-                        setTransportType(e.target.value as McpTransportType)
-                      }
-                      className="w-full rounded-md border border-term-control bg-term-void px-3 py-2 font-mono text-xs text-term-text"
-                    >
-                      <option value="Stdio">
-                        Stdio (Local Subprocess JSON-RPC 2.0)
-                      </option>
-                      <option value="Sse">
-                        SSE (HTTP Server-Sent Events Transport)
-                      </option>
-                      <option value="StreamableHttp">
-                        StreamableHttp (Remote HTTP JSON-RPC 2.0)
-                      </option>
-                    </select>
-                  </div>
-                </div>
-
-                {transportType === "Stdio" ? (
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="mcp-cmd"
-                        className="mb-1.5 block font-mono text-xs text-term-silver"
-                      >
-                        Executable Command *
-                      </label>
-                      <Input
-                        id="mcp-cmd"
-                        className="font-mono text-xs"
-                        placeholder="npx / uvx / node / python / dotnet"
-                        value={stdioCommand}
-                        onChange={(e) => setStdioCommand(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="mcp-args"
-                        className="mb-1.5 block font-mono text-xs text-term-silver"
-                      >
-                        Process Arguments
-                      </label>
-                      <Input
-                        id="mcp-args"
-                        className="font-mono text-xs"
-                        placeholder="-y @modelcontextprotocol/server-filesystem ."
-                        value={stdioArgs}
-                        onChange={(e) => setStdioArgs(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="mcp-url"
-                        className="mb-1.5 block font-mono text-xs text-term-silver"
-                      >
-                        Remote MCP Endpoint URL *
-                      </label>
-                      <Input
-                        id="mcp-url"
-                        className="font-mono text-xs"
-                        placeholder="https://mcp.internal.example.com/v1/rpc"
-                        value={endpointUrl}
-                        onChange={(e) => setEndpointUrl(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="mcp-auth"
-                        className="mb-1.5 block font-mono text-xs text-term-silver"
-                      >
-                        Authorization Header (Optional)
-                      </label>
-                      <Input
-                        id="mcp-auth"
-                        type="password"
-                        className="font-mono text-xs"
-                        placeholder="Bearer eyJhbGci..."
-                        value={authHeader}
-                        onChange={(e) => setAuthHeader(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <label
-                    htmlFor="mcp-desc"
-                    className="mb-1.5 block font-mono text-xs text-term-silver"
-                  >
-                    Description
-                  </label>
-                  <Input
-                    id="mcp-desc"
-                    placeholder="What domain systems or tools does this MCP server expose?"
-                    value={serverDesc}
-                    onChange={(e) => setServerDesc(e.target.value)}
-                  />
-                </div>
-
-                <div className="flex justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setShowCreateServer(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={createMcpServer.isPending}>
-                    {createMcpServer.isPending
-                      ? "Connecting..."
-                      : "Save MCP Server"}
-                  </Button>
-                </div>
-              </form>
-            </Card>
-          )}
-
           {serversLoading ? (
             <Card className="h-44 animate-pulse bg-term-surface/50" />
+          ) : mcpServers.length === 0 ? (
+            <Card className="flex flex-col items-center justify-center py-14 text-center">
+              <div className="flex h-11 w-11 items-center justify-center rounded-md border border-term-control bg-term-elevated text-term-muted">
+                <Server className="h-5 w-5" />
+              </div>
+              <h2 className="mt-3 font-mono text-base font-semibold text-term-bright">
+                No MCP Servers Connected
+              </h2>
+              <p className="mt-1 max-w-md text-xs leading-relaxed text-term-muted">
+                Connect a local Stdio or remote SSE/HTTP Model Context Protocol
+                server to discover and sync its tool capabilities into the
+                registry.
+              </p>
+              <Button
+                className="mt-4"
+                size="sm"
+                onClick={() => {
+                  createMcpServer.reset();
+                  setShowCreateServer(true);
+                }}
+              >
+                <Server className="h-3.5 w-3.5" />
+                <span>Connect MCP Server</span>
+              </Button>
+            </Card>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {mcpServers.map((server) => (
@@ -1385,6 +1156,409 @@ export function McpAndToolsView() {
           )}
         </div>
       )}
+
+      {/* Dialog: Connect MCP Server */}
+      <Dialog
+        open={showCreateServer}
+        onOpenChange={(next) => !next && handleCloseServerModal()}
+      >
+        <DialogContent className="flex max-h-[90vh] max-w-2xl flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="flex-row items-center gap-2.5 border-b border-border px-5 py-4 pr-12">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-emerald-500/40 bg-emerald-500/10 text-phosphor-bright">
+              <Server className="h-4 w-4" />
+            </div>
+            <div>
+              <DialogTitle className="text-sm">
+                Connect Model Context Protocol (MCP) Server
+              </DialogTitle>
+              <DialogDescription className="text-xs text-term-muted">
+                Configure a local Stdio subprocess or remote SSE/HTTP JSON-RPC
+                2.0 endpoint to discover and sync tools.
+              </DialogDescription>
+            </div>
+          </DialogHeader>
+
+          <form
+            onSubmit={handleCreateServer}
+            className="flex flex-1 flex-col gap-4 overflow-y-auto p-5"
+          >
+            {serverErrorMessage && (
+              <div className="flex items-start gap-2.5 rounded-md border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-200">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                <span>{serverErrorMessage}</span>
+              </div>
+            )}
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="mcp-name"
+                  className="block font-mono text-xs font-semibold text-term-text"
+                >
+                  MCP Server Name <span className="text-red-400">*</span>
+                </Label>
+                <Input
+                  id="mcp-name"
+                  placeholder="e.g. Postgres Read-Replica MCP"
+                  value={serverName}
+                  onChange={(e) => setServerName(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="mcp-transport"
+                  className="block font-mono text-xs font-semibold text-term-text"
+                >
+                  MCP Transport Protocol <span className="text-red-400">*</span>
+                </Label>
+                <NativeSelect
+                  id="mcp-transport"
+                  value={transportType}
+                  onChange={(e) =>
+                    setTransportType(e.target.value as McpTransportType)
+                  }
+                  className="w-full rounded-md border border-term-control bg-term-void px-3 py-2 font-mono text-xs text-term-text"
+                >
+                  <option value="Stdio">
+                    Stdio (Local Subprocess JSON-RPC 2.0)
+                  </option>
+                  <option value="Sse">
+                    SSE (HTTP Server-Sent Events Transport)
+                  </option>
+                  <option value="StreamableHttp">
+                    StreamableHttp (Remote HTTP JSON-RPC 2.0)
+                  </option>
+                </NativeSelect>
+              </div>
+            </div>
+
+            {transportType === "Stdio" ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="mcp-cmd"
+                    className="block font-mono text-xs font-semibold text-term-text"
+                  >
+                    Executable Command <span className="text-red-400">*</span>
+                  </Label>
+                  <Input
+                    id="mcp-cmd"
+                    className="font-mono text-xs"
+                    placeholder="npx / uvx / node / python / dotnet"
+                    value={stdioCommand}
+                    onChange={(e) => setStdioCommand(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="mcp-args"
+                    className="block font-mono text-xs font-semibold text-term-text"
+                  >
+                    Process Arguments
+                  </Label>
+                  <Input
+                    id="mcp-args"
+                    className="font-mono text-xs"
+                    placeholder="-y @modelcontextprotocol/server-filesystem ."
+                    value={stdioArgs}
+                    onChange={(e) => setStdioArgs(e.target.value)}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="mcp-url"
+                    className="block font-mono text-xs font-semibold text-term-text"
+                  >
+                    Remote MCP Endpoint URL{" "}
+                    <span className="text-red-400">*</span>
+                  </Label>
+                  <Input
+                    id="mcp-url"
+                    className="font-mono text-xs"
+                    placeholder="https://mcp.internal.example.com/v1/rpc"
+                    value={endpointUrl}
+                    onChange={(e) => setEndpointUrl(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="mcp-auth"
+                    className="block font-mono text-xs font-semibold text-term-text"
+                  >
+                    Authorization Header{" "}
+                    <span className="text-term-muted">(optional)</span>
+                  </Label>
+                  <Input
+                    id="mcp-auth"
+                    type="password"
+                    className="font-mono text-xs"
+                    placeholder="Bearer eyJhbGci..."
+                    value={authHeader}
+                    onChange={(e) => setAuthHeader(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="mcp-desc"
+                className="block font-mono text-xs font-semibold text-term-text"
+              >
+                Description <span className="text-term-muted">(optional)</span>
+              </Label>
+              <Input
+                id="mcp-desc"
+                placeholder="What domain systems or tools does this MCP server expose?"
+                value={serverDesc}
+                onChange={(e) => setServerDesc(e.target.value)}
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-term-border pt-4">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={handleCloseServerModal}
+                disabled={createMcpServer.isPending}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={!serverName.trim() || createMcpServer.isPending}
+              >
+                {createMcpServer.isPending ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Connecting...</span>
+                  </>
+                ) : (
+                  <>
+                    <Server className="h-3.5 w-3.5" />
+                    <span>Save MCP Server</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog: Register Custom Tool */}
+      <Dialog
+        open={showCreateTool}
+        onOpenChange={(next) => !next && handleCloseToolModal()}
+      >
+        <DialogContent className="flex max-h-[90vh] max-w-2xl flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="flex-row items-center gap-2.5 border-b border-border px-5 py-4 pr-12">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-emerald-500/40 bg-emerald-500/10 text-phosphor-bright">
+              <Wrench className="h-4 w-4" />
+            </div>
+            <div>
+              <DialogTitle className="text-sm">
+                Register Custom Tool with Governance &amp; 25k Token Cap
+              </DialogTitle>
+              <DialogDescription className="text-xs text-term-muted">
+                Classify Data / Action / Agent-as-a-Tool capabilities, assign
+                HITL risk levels, and enforce output token limits.
+              </DialogDescription>
+            </div>
+          </DialogHeader>
+
+          <form
+            onSubmit={handleRegisterCustomTool}
+            className="flex flex-1 flex-col gap-4 overflow-y-auto p-5"
+          >
+            {toolErrorMessage && (
+              <div className="flex items-start gap-2.5 rounded-md border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-200">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                <span>{toolErrorMessage}</span>
+              </div>
+            )}
+
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="tool-unique-name"
+                  className="block font-mono text-xs font-semibold text-term-text"
+                >
+                  Unique Identifier <span className="text-red-400">*</span>
+                </Label>
+                <Input
+                  id="tool-unique-name"
+                  placeholder="e.g. sql_read_replica_query"
+                  value={newToolUniqueName}
+                  onChange={(e) => setNewToolUniqueName(e.target.value)}
+                  required
+                  className="font-mono text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="tool-display-name"
+                  className="block font-mono text-xs font-semibold text-term-text"
+                >
+                  Display Name <span className="text-red-400">*</span>
+                </Label>
+                <Input
+                  id="tool-display-name"
+                  placeholder="e.g. Read-Replica SQL Query"
+                  value={newToolDisplayName}
+                  onChange={(e) => setNewToolDisplayName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="tool-max-tokens"
+                  className="block font-mono text-xs font-semibold text-term-text"
+                >
+                  Max Output Tokens (&le; 25k)
+                </Label>
+                <Input
+                  id="tool-max-tokens"
+                  type="number"
+                  min={256}
+                  max={25000}
+                  value={newToolMaxTokens}
+                  onChange={(e) => setNewToolMaxTokens(Number(e.target.value))}
+                  className="font-mono text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="tool-category"
+                  className="block font-mono text-xs font-semibold text-term-text"
+                >
+                  Tool Category (Data / Action / Agent-as-a-Tool)
+                </Label>
+                <NativeSelect
+                  id="tool-category"
+                  value={newToolCategory}
+                  onChange={(e) =>
+                    setNewToolCategory(e.target.value as ToolCategory)
+                  }
+                  className="w-full rounded-md border border-term-control bg-term-void px-3 py-2 font-mono text-xs text-term-text focus:border-phosphor focus:outline-none"
+                >
+                  <option value="Data">
+                    Data Tool (Read-Only / Retrieval / Search)
+                  </option>
+                  <option value="Action">
+                    Action Tool (Side-Effects / Mutation / External API)
+                  </option>
+                  <option value="AgentAsTool">
+                    Agent-as-a-Tool (Sub-Agent Delegation)
+                  </option>
+                </NativeSelect>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="tool-risk"
+                  className="block font-mono text-xs font-semibold text-term-text"
+                >
+                  Safeguard Risk Level (Low / Medium / High)
+                </Label>
+                <NativeSelect
+                  id="tool-risk"
+                  value={newToolRisk}
+                  onChange={(e) =>
+                    setNewToolRisk(e.target.value as ToolRiskLevel)
+                  }
+                  className="w-full rounded-md border border-term-control bg-term-void px-3 py-2 font-mono text-xs text-term-text focus:border-phosphor focus:outline-none"
+                >
+                  <option value="Low">
+                    Low Risk — Auto-execute (Read-only / Safe)
+                  </option>
+                  <option value="Medium">
+                    Medium Risk — Reversible side-effects (Logged)
+                  </option>
+                  <option value="High">
+                    High Risk — Destructive / Critical (Requires HITL Approval)
+                  </option>
+                </NativeSelect>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="tool-desc"
+                className="block font-mono text-xs font-semibold text-term-text"
+              >
+                Description <span className="text-term-muted">(optional)</span>
+              </Label>
+              <Input
+                id="tool-desc"
+                placeholder="Describe what this tool does and its operational boundaries..."
+                value={newToolDesc}
+                onChange={(e) => setNewToolDesc(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="tool-schema"
+                className="block font-mono text-xs font-semibold text-term-text"
+              >
+                Input JSON Schema
+              </Label>
+              <Textarea
+                id="tool-schema"
+                rows={3}
+                className="font-mono text-xs"
+                value={newToolSchema}
+                onChange={(e) => setNewToolSchema(e.target.value)}
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-term-border pt-4">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={handleCloseToolModal}
+                disabled={registerCustomTool.isPending}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={
+                  !newToolUniqueName.trim() ||
+                  !newToolDisplayName.trim() ||
+                  registerCustomTool.isPending
+                }
+              >
+                {registerCustomTool.isPending ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Registering...</span>
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Save Tool to Registry</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

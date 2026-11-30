@@ -16,7 +16,9 @@ import {
   useActiveAgentUsageQuery,
   useRefreshActiveAgentUsageMutation,
 } from "../api/agent-config-queries";
-import { Badge, Button, Card } from "@/shared/ui/primitives";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
 
 function formatRelativeResetTime(resetTimeUtc?: string | null): string {
@@ -111,7 +113,7 @@ export function ActiveAgentUsageOverviewCard() {
           </div>
 
           <Link href="/agent-config">
-            <Button variant="primary" size="sm">
+            <Button variant="default" size="sm">
               <Settings2 className="h-4 w-4" />
               <span>
                 {activeConfig

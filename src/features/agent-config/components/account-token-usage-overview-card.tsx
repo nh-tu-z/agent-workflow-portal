@@ -19,8 +19,18 @@ import {
   useActiveAgentConfigQuery,
   useRefreshActiveAccountTokenUsageMutation,
 } from "../api/agent-config-queries";
-import { Badge, Button, Card } from "@/shared/ui/primitives";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/shared/ui/table";
 
 function formatCompactTokens(value: number): string {
   if (value >= 1_000_000_000) {
@@ -394,55 +404,55 @@ export function AccountTokenUsageOverviewCard() {
 
           {activeTab === "models" ? (
             <div className="overflow-x-auto rounded-md border border-term-border bg-term-void">
-              <table className="w-full text-left font-mono text-xs">
-                <thead>
-                  <tr className="border-b border-term-border bg-term-surface/60 text-term-muted">
-                    <th className="px-3.5 py-2.5 font-semibold">Model</th>
-                    <th className="px-3.5 py-2.5 text-right font-semibold">
+              <Table className="w-full text-left font-mono text-xs">
+                <TableHeader>
+                  <TableRow className="border-b border-term-border bg-term-surface/60 text-term-muted">
+                    <TableHead className="px-3.5 py-2.5 font-semibold">Model</TableHead>
+                    <TableHead className="px-3.5 py-2.5 text-right font-semibold">
                       Sessions
-                    </th>
-                    <th className="px-3.5 py-2.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3.5 py-2.5 text-right font-semibold">
                       LLM Steps
-                    </th>
-                    <th className="px-3.5 py-2.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3.5 py-2.5 text-right font-semibold">
                       Token In
-                    </th>
-                    <th className="px-3.5 py-2.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3.5 py-2.5 text-right font-semibold">
                       Cached Token
-                    </th>
-                    <th className="px-3.5 py-2.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3.5 py-2.5 text-right font-semibold">
                       Token Out
-                    </th>
-                    <th className="px-3.5 py-2.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3.5 py-2.5 text-right font-semibold">
                       Cache Hit %
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-term-border">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-term-border">
                   {tokenUsage.modelBreakdown.map((m) => (
-                    <tr
+                    <TableRow
                       key={m.modelId}
                       className="transition-colors hover:bg-term-surface/40"
                     >
-                      <td className="px-3.5 py-2.5 font-semibold text-term-bright">
+                      <TableCell className="px-3.5 py-2.5 font-semibold text-term-bright">
                         {m.modelId}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right tabular-nums text-term-muted">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right tabular-nums text-term-muted">
                         {m.sessionsCount}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right tabular-nums text-term-text">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right tabular-nums text-term-text">
                         {m.llmStepsCount.toLocaleString()}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right tabular-nums text-amber-300">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right tabular-nums text-amber-300">
                         {m.inputTokens.toLocaleString()}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right tabular-nums text-phosphor-bright">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right tabular-nums text-phosphor-bright">
                         {m.cacheReadTokens.toLocaleString()}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right tabular-nums text-tealSig">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right tabular-nums text-tealSig">
                         {m.outputTokens.toLocaleString()}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right tabular-nums">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right tabular-nums">
                         <Badge
                           variant={
                             m.cacheHitRatePercentage >= 70
@@ -455,74 +465,74 @@ export function AccountTokenUsageOverviewCard() {
                         >
                           {m.cacheHitRatePercentage.toFixed(1)}%
                         </Badge>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           ) : (
             <div className="overflow-x-auto rounded-md border border-term-border bg-term-void">
-              <table className="w-full text-left font-mono text-xs">
-                <thead>
-                  <tr className="border-b border-term-border bg-term-surface/60 text-term-muted">
-                    <th className="px-3.5 py-2.5 font-semibold">Session ID</th>
-                    <th className="px-3.5 py-2.5 font-semibold">Source</th>
-                    <th className="px-3.5 py-2.5 font-semibold">Model</th>
-                    <th className="px-3.5 py-2.5 text-right font-semibold">
+              <Table className="w-full text-left font-mono text-xs">
+                <TableHeader>
+                  <TableRow className="border-b border-term-border bg-term-surface/60 text-term-muted">
+                    <TableHead className="px-3.5 py-2.5 font-semibold">Session ID</TableHead>
+                    <TableHead className="px-3.5 py-2.5 font-semibold">Source</TableHead>
+                    <TableHead className="px-3.5 py-2.5 font-semibold">Model</TableHead>
+                    <TableHead className="px-3.5 py-2.5 text-right font-semibold">
                       Steps
-                    </th>
-                    <th className="px-3.5 py-2.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3.5 py-2.5 text-right font-semibold">
                       Token In
-                    </th>
-                    <th className="px-3.5 py-2.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3.5 py-2.5 text-right font-semibold">
                       Cached Token
-                    </th>
-                    <th className="px-3.5 py-2.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3.5 py-2.5 text-right font-semibold">
                       Token Out
-                    </th>
-                    <th className="px-3.5 py-2.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3.5 py-2.5 text-right font-semibold">
                       Peak Window
-                    </th>
-                    <th className="px-3.5 py-2.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3.5 py-2.5 text-right font-semibold">
                       Cache Hit %
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-term-border">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-term-border">
                   {tokenUsage.recentSessions.map((s) => (
-                    <tr
+                    <TableRow
                       key={s.conversationId}
                       className="transition-colors hover:bg-term-surface/40"
                     >
-                      <td
+                      <TableCell
                         className="px-3.5 py-2.5 font-semibold text-term-bright"
                         title={s.conversationId}
                       >
                         {s.conversationId.slice(0, 8)}...
-                      </td>
-                      <td className="px-3.5 py-2.5 text-term-muted">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-term-muted">
                         {s.sourceBrain}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-term-text">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-term-text">
                         {s.model}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right tabular-nums text-term-text">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right tabular-nums text-term-text">
                         {s.llmStepsCount}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right tabular-nums text-amber-300">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right tabular-nums text-amber-300">
                         {s.inputTokens.toLocaleString()}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right tabular-nums text-phosphor-bright">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right tabular-nums text-phosphor-bright">
                         {s.cacheReadTokens.toLocaleString()}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right tabular-nums text-tealSig">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right tabular-nums text-tealSig">
                         {s.outputTokens.toLocaleString()}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right tabular-nums text-term-muted">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right tabular-nums text-term-muted">
                         {s.peakContextWindowTokens.toLocaleString()}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right tabular-nums">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right tabular-nums">
                         <Badge
                           variant={
                             s.cacheHitRatePercentage >= 70
@@ -535,11 +545,11 @@ export function AccountTokenUsageOverviewCard() {
                         >
                           {s.cacheHitRatePercentage.toFixed(1)}%
                         </Badge>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </div>

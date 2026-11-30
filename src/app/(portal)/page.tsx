@@ -15,7 +15,9 @@ import { useActiveAgentConfigQuery } from "@/features/agent-config/api/agent-con
 import { ActiveAgentUsageOverviewCard } from "@/features/agent-config/components/active-agent-usage-overview-card";
 import { AccountTokenUsageOverviewCard } from "@/features/agent-config/components/account-token-usage-overview-card";
 
-import { Badge, Button, Card } from "@/shared/ui/primitives";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
 
 export default function PortalDashboardPage() {
   const { data: agents = [] } = useAgentsListQuery();
@@ -184,7 +186,7 @@ export default function PortalDashboardPage() {
                     </p>
                   </div>
                   <Link href={`/workflows/${wf.id}/studio`}>
-                    <Button variant="primary" size="sm">
+                    <Button variant="default" size="sm">
                       Open
                     </Button>
                   </Link>

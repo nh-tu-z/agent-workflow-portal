@@ -32,8 +32,12 @@ import type {
   CredentialSourceType,
 } from "@/shared/api/schema";
 import { ApiClientError } from "@/shared/api/client";
-import { Badge, Button, Card, Input } from "@/shared/ui/primitives";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Input } from "@/shared/ui/input";
 import { cn } from "@/shared/lib/utils";
+import { Label } from "@/shared/ui/label";
 
 export function AgentConnectionConfigView() {
   const { data: providers = [] } = useSupportedAgentProvidersQuery();
@@ -360,12 +364,12 @@ export function AgentConnectionConfigView() {
 
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <label
+                <Label
                   htmlFor="agent-display-name"
                   className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                 >
                   Connection Display Name *
-                </label>
+                </Label>
                 <Input
                   id="agent-display-name"
                   placeholder="e.g. Personal Antigravity Pro Subscription"
@@ -460,12 +464,12 @@ export function AgentConnectionConfigView() {
 
             {credentialSource === "CustomLocalFile" && (
               <div>
-                <label
+                <Label
                   htmlFor="local-cred-path"
                   className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                 >
                   Local Credential File Path (state.vscdb or JSON file) *
-                </label>
+                </Label>
                 <Input
                   id="local-cred-path"
                   className="font-mono text-xs"
@@ -489,7 +493,7 @@ export function AgentConnectionConfigView() {
               <div className="space-y-4 rounded-md border border-term-border bg-term-void p-4">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <label
+                    <Label
                       htmlFor="oauth-access-token"
                       className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                     >
@@ -498,7 +502,7 @@ export function AgentConnectionConfigView() {
                         ya29...
                       </code>
                       )
-                    </label>
+                    </Label>
                     <Input
                       id="oauth-access-token"
                       type="password"
@@ -513,7 +517,7 @@ export function AgentConnectionConfigView() {
                     />
                   </div>
                   <div>
-                    <label
+                    <Label
                       htmlFor="oauth-refresh-token"
                       className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                     >
@@ -522,7 +526,7 @@ export function AgentConnectionConfigView() {
                         1//...
                       </code>
                       )
-                    </label>
+                    </Label>
                     <Input
                       id="oauth-refresh-token"
                       type="password"
@@ -540,12 +544,12 @@ export function AgentConnectionConfigView() {
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <label
+                    <Label
                       htmlFor="oauth-client-id"
                       className="mb-1.5 block font-mono text-xs font-medium text-term-muted"
                     >
                       OAuth Client ID (Optional - for auto-refreshing token)
-                    </label>
+                    </Label>
                     <Input
                       id="oauth-client-id"
                       className="font-mono text-xs"
@@ -555,12 +559,12 @@ export function AgentConnectionConfigView() {
                     />
                   </div>
                   <div>
-                    <label
+                    <Label
                       htmlFor="oauth-client-secret"
                       className="mb-1.5 block font-mono text-xs font-medium text-term-muted"
                     >
                       OAuth Client Secret (Optional - for auto-refreshing token)
-                    </label>
+                    </Label>
                     <Input
                       id="oauth-client-secret"
                       type="password"
@@ -577,12 +581,12 @@ export function AgentConnectionConfigView() {
             {/* Cloud Code Request Parameters */}
             <div className="grid gap-4 border-t border-term-border pt-4 md:grid-cols-2">
               <div>
-                <label
+                <Label
                   htmlFor="gcp-project-id"
                   className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                 >
                   Cloud Code Project ID
-                </label>
+                </Label>
                 <Input
                   id="gcp-project-id"
                   className="font-mono text-xs"
@@ -599,12 +603,12 @@ export function AgentConnectionConfigView() {
                 </p>
               </div>
               <div>
-                <label
+                <Label
                   htmlFor="ua-header"
                   className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                 >
                   Antigravity User-Agent Header
-                </label>
+                </Label>
                 <Input
                   id="ua-header"
                   className="font-mono text-xs"
@@ -651,7 +655,7 @@ export function AgentConnectionConfigView() {
                 {activeConfig && (
                   <Button
                     type="button"
-                    variant="danger"
+                    variant="destructive"
                     onClick={handleDeleteConfig}
                     disabled={deleteConfig.isPending}
                   >

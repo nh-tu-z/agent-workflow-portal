@@ -7,8 +7,12 @@ import {
   useCreateWorkflowMutation,
   useWorkflowsListQuery,
 } from "../api/workflow-queries";
-import { Badge, Button, Card, Input } from "@/shared/ui/primitives";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Input } from "@/shared/ui/input";
 import { formatDateTime } from "@/shared/lib/utils";
+import { Label } from "@/shared/ui/label";
 
 export function WorkflowsListView() {
   const { data: workflows = [], isLoading } = useWorkflowsListQuery();
@@ -59,12 +63,12 @@ export function WorkflowsListView() {
             </h2>
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <label
+                <Label
                   htmlFor="wf-name"
                   className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                 >
                   Workflow Name *
-                </label>
+                </Label>
                 <Input
                   id="wf-name"
                   placeholder="e.g. Incident Triage & Root Cause Swarm"
@@ -74,12 +78,12 @@ export function WorkflowsListView() {
                 />
               </div>
               <div>
-                <label
+                <Label
                   htmlFor="wf-description"
                   className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                 >
                   Description
-                </label>
+                </Label>
                 <Input
                   id="wf-description"
                   placeholder="Describe the orchestration pipeline goal..."

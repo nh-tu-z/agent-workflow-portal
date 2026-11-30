@@ -118,8 +118,8 @@ export function useCreateMcpServerMutation() {
         "/api/v1/mcp-servers",
         payload
       ),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: mcpAndToolKeys.all });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: mcpAndToolKeys.all });
     },
   });
 }
@@ -205,8 +205,8 @@ export function useRegisterCustomToolMutation() {
         "/api/v1/tools",
         payload
       ),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: mcpAndToolKeys.all });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: mcpAndToolKeys.all });
     },
   });
 }

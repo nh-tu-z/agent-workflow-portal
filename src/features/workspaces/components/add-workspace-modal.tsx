@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   AlertCircle,
   ArrowUp,
@@ -10,7 +10,6 @@ import {
   FolderOpen,
   FolderPlus,
   Loader2,
-  X,
 } from "lucide-react";
 import {
   useBrowseLocalDirectoriesQuery,
@@ -18,7 +17,16 @@ import {
 } from "../api/workspace-queries";
 import { ApiClientError } from "@/shared/api/client";
 import type { WorkspaceDto } from "@/shared/api/schema";
-import { Button, Input } from "@/shared/ui/primitives";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
 
 function extractFolderName(rawPath: string): string {
   const trimmed = rawPath.trim().replace(/[\\/]+$/, "");
@@ -52,15 +60,6 @@ export function AddWorkspaceModal({
     isError: isBrowseError,
     error: browseError,
   } = useBrowseLocalDirectoriesQuery(browsePath, open && showBrowser);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
 
   const resetForm = () => {
     setFolderPath("");
@@ -108,8 +107,6 @@ export function AddWorkspaceModal({
     }
   };
 
-  if (!open) return null;
-
   const submitErrorMessage =
     createWorkspace.error instanceof ApiClientError
       ? createWorkspace.error.detail || createWorkspace.error.message
@@ -123,47 +120,19 @@ export function AddWorkspaceModal({
       : "Unable to browse local directories.";
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="add-workspace-modal-title"
-    >
-      <div
-        className="fixed inset-0 bg-term-void/85 backdrop-blur-xs"
-        onClick={handleClose}
-      />
-
-      <div className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-term-border bg-term-surface shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-term-border px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md border border-emerald-500/40 bg-emerald-500/10 text-phosphor-bright">
-              <FolderPlus className="h-4 w-4" />
-            </div>
-            <div>
-              <h2
-                id="add-workspace-modal-title"
-                className="font-mono text-sm font-semibold text-term-bright"
-              >
-                Add Workspace Folder
-              </h2>
-              <p className="text-xs text-term-muted">
-                Select a local project directory. Display name defaults to the
-                folder name.
-              </p>
-            </div>
+    <Dialog open={open} onOpenChange={(next) => !next && handleClose()}>
+      <DialogContent className="flex max-h-[90vh] max-w-2xl flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="flex-row items-center gap-2.5 border-b border-border px-5 py-4 pr-12">
+          <div className="flex h-8 w-8 items-center justify-center rounded-md border border-emerald-500/40 bg-emerald-500/10 text-phosphor-bright">
+            <FolderPlus className="h-4 w-4" />
           </div>
-
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Close add workspace dialog"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-term-muted transition-colors hover:bg-term-elevated hover:text-term-bright"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+          <div>
+            <DialogTitle className="text-sm">Add Workspace Folder</DialogTitle>
+            <DialogDescription className="text-xs text-term-muted">
+              Select a local project directory. Display name defaults to the folder name.
+            </DialogDescription>
+          </div>
+        </DialogHeader>
 
         {/* Body */}
         <form
@@ -302,12 +271,9 @@ export function AddWorkspaceModal({
 
           {/* Folder Path Input */}
           <div className="space-y-1.5">
-            <label
-              htmlFor="workspace-folder-path"
-              className="block font-mono text-xs font-semibold text-term-text"
-            >
+            <Label htmlFor="workspace-folder-path" className="block font-mono font-semibold text-term-text">
               Folder Path <span className="text-red-400">*</span>
-            </label>
+            </Label>
             <Input
               id="workspace-folder-path"
               value={folderPath}
@@ -321,12 +287,9 @@ export function AddWorkspaceModal({
           {/* Display Name Input */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <label
-                htmlFor="workspace-display-name"
-                className="block font-mono text-xs font-semibold text-term-text"
-              >
+              <Label htmlFor="workspace-display-name" className="block font-mono font-semibold text-term-text">
                 Display Name
-              </label>
+              </Label>
               <span className="font-mono text-[11px] text-term-muted">
                 Auto-filled from folder name
               </span>
@@ -349,12 +312,9 @@ export function AddWorkspaceModal({
 
           {/* Optional Description */}
           <div className="space-y-1.5">
-            <label
-              htmlFor="workspace-description"
-              className="block font-mono text-xs font-semibold text-term-text"
-            >
+            <Label htmlFor="workspace-description" className="block font-mono font-semibold text-term-text">
               Notes <span className="text-term-muted">(optional)</span>
-            </label>
+            </Label>
             <Input
               id="workspace-description"
               value={description}
@@ -378,7 +338,7 @@ export function AddWorkspaceModal({
             </Button>
             <Button
               type="submit"
-              variant="primary"
+              variant="default"
               size="sm"
               disabled={!folderPath.trim() || createWorkspace.isPending}
             >
@@ -396,8 +356,8 @@ export function AddWorkspaceModal({
             </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

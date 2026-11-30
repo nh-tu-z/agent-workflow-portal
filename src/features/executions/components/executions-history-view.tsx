@@ -14,7 +14,9 @@ import {
   useResolveStepApprovalMutation,
   useWorkflowRunsListQuery,
 } from "../api/execution-queries";
-import { Badge, Button, Card } from "@/shared/ui/primitives";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
 import { formatDateTime, formatDuration } from "@/shared/lib/utils";
 
 export function ExecutionsHistoryView() {

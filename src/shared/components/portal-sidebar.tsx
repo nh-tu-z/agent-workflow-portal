@@ -20,6 +20,13 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/shared/ui/dialog";
 
 const navItems = [
   {
@@ -202,16 +209,17 @@ export function PortalSidebar() {
           </span>
         </div>
 
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           onClick={() => setMobileOpen(true)}
           aria-label="Open navigation menu"
           aria-expanded={mobileOpen}
-          className="inline-flex items-center gap-2 rounded-md border border-term-control bg-term-surface px-3 py-1.5 font-mono text-xs font-medium text-term-text transition-colors hover:border-phosphor/50 hover:text-term-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor"
         >
           <Menu className="h-4 w-4" />
           <span>MENU</span>
-        </button>
+        </Button>
       </header>
 
       {/* Desktop persistent sidebar */}
@@ -220,22 +228,15 @@ export function PortalSidebar() {
       </aside>
 
       {/* Mobile slide-over navigation drawer */}
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-50 flex lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation menu"
-        >
-          <div
-            className="fixed inset-0 bg-term-void/85"
-            onClick={() => setMobileOpen(false)}
-          />
-          <div className="relative z-10 h-full">
-            {renderSidebarContent(false)}
-          </div>
-        </div>
-      )}
+      <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
+        <DialogContent className="left-0 top-0 h-full w-auto max-w-none translate-x-0 translate-y-0 gap-0 rounded-none border-0 p-0 lg:hidden [&>button:last-child]:hidden">
+          <DialogTitle className="sr-only">Navigation menu</DialogTitle>
+          <DialogDescription className="sr-only">
+            Portal navigation links
+          </DialogDescription>
+          {renderSidebarContent(false)}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

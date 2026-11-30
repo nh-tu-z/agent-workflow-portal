@@ -1,15 +1,20 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
-  ChevronDown,
   HelpCircle,
 } from "lucide-react";
 import { FAQ_ITEMS, type FaqItem } from "../data/faq-items";
-import { Badge, Button, Card } from "@/shared/ui/primitives";
-import { cn } from "@/shared/lib/utils";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/shared/ui/accordion";
 
 interface FaqSectionProps {
   items?: FaqItem[];
@@ -22,12 +27,6 @@ export function FaqSection({
   showPageHeader = false,
   showViewAllLink = false,
 }: FaqSectionProps) {
-  const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
-
-  const toggleItem = (id: string) => {
-    setOpenIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
   return (
     <section aria-label="Frequently Asked Questions" className="space-y-6">
       {showPageHeader && (
@@ -93,39 +92,21 @@ export function FaqSection({
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-term-border">
-            {items.map((item) => {
-              const isOpen = Boolean(openIds[item.id]);
-              return (
-                <div key={item.id} className="py-3 first:pt-0 last:pb-0">
-                  <button
-                    type="button"
-                    onClick={() => toggleItem(item.id)}
-                    aria-expanded={isOpen}
-                    className="flex w-full items-center justify-between gap-3 text-left font-mono text-xs font-semibold text-term-bright transition-colors hover:text-phosphor-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor"
-                  >
-                    <span className="flex items-center gap-2">
-                      {item.category && (
-                        <Badge variant="info">{item.category}</Badge>
-                      )}
-                      <span>{item.question}</span>
-                    </span>
-                    <ChevronDown
-                      className={cn(
-                        "h-4 w-4 shrink-0 text-term-muted transition-transform duration-150",
-                        isOpen && "rotate-180 text-phosphor-bright"
-                      )}
-                    />
-                  </button>
-                  {isOpen && (
-                    <p className="mt-2 text-xs leading-relaxed text-term-muted">
-                      {item.answer}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <Accordion type="multiple" className="w-full">
+            {items.map((item) => (
+              <AccordionItem key={item.id} value={item.id}>
+                <AccordionTrigger className="font-mono text-xs font-semibold text-term-bright hover:text-phosphor-bright">
+                  <span className="flex items-center gap-2">
+                    {item.category && <Badge variant="info">{item.category}</Badge>}
+                    <span>{item.question}</span>
+                  </span>
+                </AccordionTrigger>
+                <AccordionContent className="text-xs leading-relaxed text-term-muted">
+                  {item.answer}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
         )}
       </Card>
     </section>

@@ -28,6 +28,27 @@
   --color-term-silver: #a7c4b2;
   --color-term-text: #d9f0e0;
   --color-term-bright: #f0fdf4;
+
+  /* shadcn semantic tokens (RGB channels) mapped onto the Phosphor palette */
+  --background: 6 10 8; /* term-bg */
+  --foreground: 217 240 224; /* term-text */
+  --card: 13 20 16; /* term-surface */
+  --card-foreground: 217 240 224;
+  --popover: 20 32 25; /* term-elevated */
+  --popover-foreground: 217 240 224;
+  --primary: 34 197 94; /* phosphor */
+  --primary-foreground: 4 17 8; /* term-ink */
+  --secondary: 20 32 25;
+  --secondary-foreground: 217 240 224;
+  --muted: 20 32 25;
+  --muted-foreground: 127 159 139; /* term-muted */
+  --accent: 20 32 25;
+  --accent-foreground: 240 253 244; /* term-bright */
+  --destructive: 220 38 38; /* red-600 */
+  --destructive-foreground: 255 255 255;
+  --border: 28 43 34; /* term-border */
+  --input: 42 64 51; /* term-control */
+  --ring: 34 197 94;
 }
 
 @layer base {

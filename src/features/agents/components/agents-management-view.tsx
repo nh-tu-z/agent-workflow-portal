@@ -7,7 +7,6 @@ import {
   Bot,
   PlugZap,
   Plus,
-  ShieldAlert,
   Sparkles,
   Trash2,
   Wrench,
@@ -19,8 +18,13 @@ import {
 } from "../api/agent-queries";
 import { useRegisteredToolsListQuery } from "@/features/tools/api/tool-queries";
 import { AgentConnectionConfigView } from "@/features/agent-config/components/agent-connection-config-view";
-import { Badge, Button, Card, Input, Textarea } from "@/shared/ui/primitives";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Input, Textarea } from "@/shared/ui/input";
 import { cn } from "@/shared/lib/utils";
+import { Label } from "@/shared/ui/label";
+import { Checkbox } from "@/shared/ui/checkbox";
 
 export function AgentsManagementView() {
   const { data: agents = [], isLoading } = useAgentsListQuery();
@@ -166,12 +170,12 @@ export function AgentsManagementView() {
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <label
+                    <Label
                       htmlFor="reg-agent-name"
                       className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                     >
                       Agent Name *
-                    </label>
+                    </Label>
                     <Input
                       id="reg-agent-name"
                       placeholder="e.g. Data Pipeline Auditor"
@@ -181,12 +185,12 @@ export function AgentsManagementView() {
                     />
                   </div>
                   <div>
-                    <label
+                    <Label
                       htmlFor="reg-agent-role"
                       className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                     >
                       Role Title *
-                    </label>
+                    </Label>
                     <Input
                       id="reg-agent-role"
                       placeholder="e.g. Senior Data Reliability Specialist"
@@ -196,12 +200,12 @@ export function AgentsManagementView() {
                     />
                   </div>
                   <div>
-                    <label
+                    <Label
                       htmlFor="reg-model-provider"
                       className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                     >
                       Model Provider
-                    </label>
+                    </Label>
                     <Input
                       id="reg-model-provider"
                       placeholder="OpenAI / Anthropic / Google / Ollama"
@@ -210,12 +214,12 @@ export function AgentsManagementView() {
                     />
                   </div>
                   <div>
-                    <label
+                    <Label
                       htmlFor="reg-model-id"
                       className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                     >
                       Model Identifier
-                    </label>
+                    </Label>
                     <Input
                       id="reg-model-id"
                       className="font-mono text-xs"
@@ -227,12 +231,12 @@ export function AgentsManagementView() {
                 </div>
 
                 <div>
-                  <label
+                  <Label
                     htmlFor="reg-description"
                     className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                   >
                     Short Description
-                  </label>
+                  </Label>
                   <Input
                     id="reg-description"
                     placeholder="What problem does this agent solve inside a workflow?"
@@ -242,12 +246,12 @@ export function AgentsManagementView() {
                 </div>
 
                 <div>
-                  <label
+                  <Label
                     htmlFor="reg-system-prompt"
                     className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
                   >
                     System Prompt &amp; Guardrails *
-                  </label>
+                  </Label>
                   <Textarea
                     id="reg-system-prompt"
                     rows={3}
@@ -320,12 +324,8 @@ export function AgentsManagementView() {
 
                 {/* Agent-as-a-Tool Option */}
                 <div className="rounded-md border border-term-border bg-term-void p-3">
-                  <label className="flex items-center gap-2.5 font-mono text-xs text-term-bright">
-                    <input
-                      type="checkbox"
-                      checked={exposeAsTool}
-                      onChange={(e) => setExposeAsTool(e.target.checked)}
-                    />
+                  <Label className="flex items-center gap-2.5 font-mono text-xs text-term-bright">
+                    <Checkbox checked={exposeAsTool} onCheckedChange={(value) => setExposeAsTool(value === true)} />
                     <span>
                       Expose this Specialist Agent in the Tool Registry as an{" "}
                       <strong className="text-phosphor-bright">
@@ -333,7 +333,7 @@ export function AgentsManagementView() {
                       </strong>{" "}
                       (allows other agents or Tool nodes to invoke it)
                     </span>
-                  </label>
+                  </Label>
                 </div>
 
                 <div className="flex justify-end gap-2 pt-2">
