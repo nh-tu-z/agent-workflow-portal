@@ -309,6 +309,14 @@ export function ActiveAgentUsageOverviewCard() {
                 <CheckCircle2 className="h-3 w-3" />
                 <span>{activeConfig.providerType} CONNECTED</span>
               </Badge>
+              {activeConfig.providerType === "Antigravity" && (
+                <Badge variant="default" className="font-mono">
+                  {(usageSummary?.connectionMode ?? activeConfig.connectionMode) ===
+                  "AgyCli"
+                    ? "AGY_CLI"
+                    : "DIRECT_API"}
+                </Badge>
+              )}
               {usageSummary?.accountEmail && (
                 <Badge variant="info" className="font-mono">
                   {usageSummary.accountEmail}
