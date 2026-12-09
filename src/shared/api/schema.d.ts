@@ -203,6 +203,10 @@ export type CredentialSourceType =
   | "CustomLocalFile"
   | "ManualToken";
 
+export type AntigravityConnectionMode = "DirectApi" | "AgyCli";
+
+export type AgyCliExecutionMode = "plan" | "accept-edits" | "auto";
+
 export type AgentConnectionStatus =
   | "Untested"
   | "Connected"
@@ -222,6 +226,7 @@ export interface AgentConnectionConfigDto {
   id: string;
   displayName: string;
   providerType: AiAgentProviderType;
+  connectionMode?: AntigravityConnectionMode;
   credentialSource: CredentialSourceType;
   localCredentialPath?: string | null;
   hasAccessToken: boolean;
@@ -232,6 +237,12 @@ export interface AgentConnectionConfigDto {
   oauthClientId?: string | null;
   gcpProjectId: string;
   userAgentHeader: string;
+  cliExecutablePath?: string | null;
+  cliExecutionMode?: AgyCliExecutionMode | null;
+  cliWorkingDirectory?: string | null;
+  cliTimeoutSeconds?: number | null;
+  cliSandboxEnabled?: boolean;
+  cliSkipPermissions?: boolean;
   connectionStatus: AgentConnectionStatus;
   lastTestedAtUtc?: string | null;
   lastErrorMessage?: string | null;
@@ -243,6 +254,7 @@ export interface AgentConnectionConfigDto {
 export interface UpsertAgentConnectionConfigRequest {
   displayName: string;
   providerType: AiAgentProviderType;
+  connectionMode?: AntigravityConnectionMode;
   credentialSource: CredentialSourceType;
   localCredentialPath?: string | null;
   accessToken?: string | null;
@@ -251,6 +263,12 @@ export interface UpsertAgentConnectionConfigRequest {
   oauthClientSecret?: string | null;
   gcpProjectId?: string | null;
   userAgentHeader?: string | null;
+  cliExecutablePath?: string | null;
+  cliExecutionMode?: AgyCliExecutionMode | null;
+  cliWorkingDirectory?: string | null;
+  cliTimeoutSeconds?: number | null;
+  cliSandboxEnabled?: boolean;
+  cliSkipPermissions?: boolean;
 }
 
 export interface AgentModelQuotaDto {
@@ -318,18 +336,23 @@ export interface AgentAccountTokenUsageDto {
 export interface AgentConnectionTestResultDto {
   isConnected: boolean;
   providerType: AiAgentProviderType;
+  connectionModeUsed?: AntigravityConnectionMode;
   credentialSourceUsed: CredentialSourceType;
   detectedCredentialLocation?: string | null;
   message: string;
   testedAtUtc: string;
   modelsQuota: AgentModelQuotaDto[];
   accountEmail?: string | null;
+  cliVersion?: string | null;
+  resolvedCliPath?: string | null;
+  executionDurationMs?: number | null;
 }
 
 export interface AgentUsageSummaryDto {
   configId: string;
   displayName: string;
   providerType: AiAgentProviderType;
+  connectionMode?: AntigravityConnectionMode;
   connectionStatus: AgentConnectionStatus;
   credentialLocation?: string | null;
   lastSyncedAtUtc?: string | null;

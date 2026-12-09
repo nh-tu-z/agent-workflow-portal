@@ -15,6 +15,7 @@ import {
   Save,
   ShieldCheck,
   Sparkles,
+  Terminal,
   Trash2,
 } from "lucide-react";
 import {
@@ -26,10 +27,15 @@ import {
   useTestSavedAgentConnectionMutation,
   useUpdateAgentConfigMutation,
 } from "../api/agent-config-queries";
+import { AntigravityCliConfigFields } from "./antigravity-cli-config-fields";
+import { AntigravityModeSelector } from "./antigravity-mode-selector";
 import type {
   AgentConnectionTestResultDto,
+  AgyCliExecutionMode,
   AiAgentProviderType,
+  AntigravityConnectionMode,
   CredentialSourceType,
+  UpsertAgentConnectionConfigRequest,
 } from "@/shared/api/schema";
 import { ApiClientError } from "@/shared/api/client";
 import { formatPlainErrorMessage } from "@/shared/api/format-api-error";
@@ -53,6 +59,8 @@ export function AgentConnectionConfigView() {
 
   const [selectedProvider, setSelectedProvider] =
     useState<AiAgentProviderType>("Antigravity");
+  const [connectionMode, setConnectionMode] =
+    useState<AntigravityConnectionMode>("DirectApi");
   const [displayName, setDisplayName] = useState(
     "Local Google Antigravity Account"
   );
@@ -67,6 +75,13 @@ export function AgentConnectionConfigView() {
   const [userAgentHeader, setUserAgentHeader] = useState(
     "antigravity/hub/2.24.0"
   );
+  const [cliExecutablePath, setCliExecutablePath] = useState("agy");
+  const [cliExecutionMode, setCliExecutionMode] =
+    useState<AgyCliExecutionMode>("auto");
+  const [cliWorkingDirectory, setCliWorkingDirectory] = useState("");
+  const [cliTimeoutSeconds, setCliTimeoutSeconds] = useState(120);
+  const [cliSandboxEnabled, setCliSandboxEnabled] = useState(true);
+  const [cliSkipPermissions, setCliSkipPermissions] = useState(false);
 
   const [feedbackMessage, setFeedbackMessage] = useState<{
     type: "success" | "error";
@@ -79,6 +94,7 @@ export function AgentConnectionConfigView() {
   useEffect(() => {
     if (activeConfig) {
       setSelectedProvider(activeConfig.providerType);
+      setConnectionMode(activeConfig.connectionMode ?? "DirectApi");
       setDisplayName(activeConfig.displayName);
       setCredentialSource(activeConfig.credentialSource);
       setLocalCredentialPath(activeConfig.localCredentialPath ?? "");
@@ -87,10 +103,75 @@ export function AgentConnectionConfigView() {
       setUserAgentHeader(
         activeConfig.userAgentHeader || "antigravity/hub/2.24.0"
       );
+      setCliExecutablePath(activeConfig.cliExecutablePath ?? "agy");
+      setCliExecutionMode(activeConfig.cliExecutionMode ?? "auto");
+      setCliWorkingDirectory(activeConfig.cliWorkingDirectory ?? "");
+      setCliTimeoutSeconds(activeConfig.cliTimeoutSeconds ?? 120);
+      setCliSandboxEnabled(activeConfig.cliSandboxEnabled ?? true);
+      setCliSkipPermissions(activeConfig.cliSkipPermissions ?? false);
       setAccessToken("");
       setRefreshToken("");
     }
   }, [activeConfig]);
+
+  const handleConnectionModeChange = (nextMode: AntigravityConnectionMode) => {
+    setConnectionMode(nextMode);
+    setFeedbackMessage(null);
+    if (
+      nextMode === "AgyCli" &&
+      displayName.trim() === "Local Google Antigravity Account"
+    ) {
+      setDisplayName("Local Antigravity CLI (agy)");
+    } else if (
+      nextMode === "DirectApi" &&
+      displayName.trim() === "Local Antigravity CLI (agy)"
+    ) {
+      setDisplayName("Local Google Antigravity Account");
+    }
+  };
+
+  const buildRequestPayload = (): UpsertAgentConnectionConfigRequest => ({
+    displayName:
+      displayName.trim() ||
+      (connectionMode === "AgyCli"
+        ? "Local Antigravity CLI (agy)"
+        : "Google Antigravity Account"),
+    providerType: selectedProvider,
+    connectionMode,
+    credentialSource,
+    localCredentialPath:
+      connectionMode === "DirectApi" && credentialSource === "CustomLocalFile"
+        ? localCredentialPath.trim()
+        : null,
+    accessToken:
+      connectionMode === "DirectApi" &&
+      credentialSource === "ManualToken" &&
+      accessToken.trim()
+        ? accessToken.trim()
+        : null,
+    refreshToken:
+      connectionMode === "DirectApi" &&
+      credentialSource === "ManualToken" &&
+      refreshToken.trim()
+        ? refreshToken.trim()
+        : null,
+    oauthClientId:
+      connectionMode === "DirectApi" ? oauthClientId.trim() || null : null,
+    oauthClientSecret:
+      connectionMode === "DirectApi" ? oauthClientSecret.trim() || null : null,
+    gcpProjectId: gcpProjectId.trim() || "aicode-consumers",
+    userAgentHeader: userAgentHeader.trim() || "antigravity/hub/2.24.0",
+    cliExecutablePath:
+      connectionMode === "AgyCli"
+        ? cliExecutablePath.trim() || "agy"
+        : cliExecutablePath.trim() || null,
+    cliExecutionMode,
+    cliWorkingDirectory:
+      connectionMode === "AgyCli" ? cliWorkingDirectory.trim() || null : null,
+    cliTimeoutSeconds: Math.max(10, Math.min(600, cliTimeoutSeconds || 120)),
+    cliSandboxEnabled,
+    cliSkipPermissions,
+  });
 
   const extractErrorText = (err: unknown): string => {
     if (err instanceof ApiClientError) {
@@ -106,27 +187,7 @@ export function AgentConnectionConfigView() {
     e.preventDefault();
     setFeedbackMessage(null);
 
-    const payload = {
-      displayName: displayName.trim() || "Google Antigravity Account",
-      providerType: selectedProvider,
-      credentialSource,
-      localCredentialPath:
-        credentialSource === "CustomLocalFile"
-          ? localCredentialPath.trim()
-          : null,
-      accessToken:
-        credentialSource === "ManualToken" && accessToken.trim()
-          ? accessToken.trim()
-          : null,
-      refreshToken:
-        credentialSource === "ManualToken" && refreshToken.trim()
-          ? refreshToken.trim()
-          : null,
-      oauthClientId: oauthClientId.trim() || null,
-      oauthClientSecret: oauthClientSecret.trim() || null,
-      gcpProjectId: gcpProjectId.trim() || "aicode-consumers",
-      userAgentHeader: userAgentHeader.trim() || "antigravity/hub/2.24.0",
-    };
+    const payload = buildRequestPayload();
 
     try {
       if (activeConfig) {
@@ -158,32 +219,28 @@ export function AgentConnectionConfigView() {
     setLastTestResult(null);
 
     try {
-      const hasUnsavedManualTokenChanges =
+      const hasUnsavedChanges =
         Boolean(accessToken.trim()) ||
         Boolean(refreshToken.trim()) ||
         !activeConfig ||
+        (activeConfig.connectionMode ?? "DirectApi") !== connectionMode ||
         activeConfig.credentialSource !== credentialSource ||
-        (activeConfig.localCredentialPath ?? "") !== localCredentialPath.trim();
+        (activeConfig.localCredentialPath ?? "") !==
+          localCredentialPath.trim() ||
+        (activeConfig.cliExecutablePath ?? "agy") !==
+          (cliExecutablePath.trim() || "agy") ||
+        (activeConfig.cliExecutionMode ?? "auto") !== cliExecutionMode ||
+        (activeConfig.cliWorkingDirectory ?? "") !==
+          cliWorkingDirectory.trim() ||
+        (activeConfig.cliTimeoutSeconds ?? 120) !== cliTimeoutSeconds ||
+        (activeConfig.cliSandboxEnabled ?? true) !== cliSandboxEnabled ||
+        (activeConfig.cliSkipPermissions ?? false) !== cliSkipPermissions;
 
       let result: AgentConnectionTestResultDto;
-      if (activeConfig && !hasUnsavedManualTokenChanges) {
+      if (activeConfig && !hasUnsavedChanges) {
         result = await testSavedConnection.mutateAsync(activeConfig.id);
       } else {
-        result = await testPreviewConnection.mutateAsync({
-          displayName: displayName.trim() || "Google Antigravity Account",
-          providerType: selectedProvider,
-          credentialSource,
-          localCredentialPath:
-            credentialSource === "CustomLocalFile"
-              ? localCredentialPath.trim()
-              : null,
-          accessToken: accessToken.trim() || null,
-          refreshToken: refreshToken.trim() || null,
-          oauthClientId: oauthClientId.trim() || null,
-          oauthClientSecret: oauthClientSecret.trim() || null,
-          gcpProjectId: gcpProjectId.trim() || "aicode-consumers",
-          userAgentHeader: userAgentHeader.trim() || "antigravity/hub/2.24.0",
-        });
+        result = await testPreviewConnection.mutateAsync(buildRequestPayload());
       }
 
       setLastTestResult(result);
@@ -218,11 +275,18 @@ export function AgentConnectionConfigView() {
 
     try {
       await deleteConfig.mutateAsync(activeConfig.id);
+      setConnectionMode("DirectApi");
       setDisplayName("Local Google Antigravity Account");
       setCredentialSource("AutoLocalDetect");
       setLocalCredentialPath("");
       setAccessToken("");
       setRefreshToken("");
+      setCliExecutablePath("agy");
+      setCliExecutionMode("auto");
+      setCliWorkingDirectory("");
+      setCliTimeoutSeconds(120);
+      setCliSandboxEnabled(true);
+      setCliSkipPermissions(false);
       setFeedbackMessage({
         type: "success",
         text: "AI Agent connection configuration removed.",
@@ -350,18 +414,42 @@ export function AgentConnectionConfigView() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-term-border pb-4">
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-emerald-500/35 bg-emerald-500/10 text-phosphor-bright">
-                  <Sparkles className="h-4 w-4" />
+                  {connectionMode === "AgyCli" ? (
+                    <Terminal className="h-4 w-4" />
+                  ) : (
+                    <Sparkles className="h-4 w-4" />
+                  )}
                 </div>
                 <div className="min-w-0">
                   <h2 className="font-mono text-base font-semibold text-term-bright">
                     Google Antigravity Connection Configuration
                   </h2>
                   <p className="mt-0.5 text-xs text-term-muted">
-                    Queries{" "}
-                    <code className="break-all font-mono text-xs text-phosphor-bright">
-                      cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels
-                    </code>{" "}
-                    via Google OAuth 2.0 Bearer Token.
+                    {connectionMode === "AgyCli" ? (
+                      <>
+                        Runs local{" "}
+                        <code className="font-mono text-xs text-phosphor-bright">
+                          agy
+                        </code>{" "}
+                        CLI subprocesses (
+                        <code className="font-mono text-xs text-term-text">
+                          agy usage --json
+                        </code>
+                        ,{" "}
+                        <code className="font-mono text-xs text-term-text">
+                          agy -p --output-format stream-json
+                        </code>
+                        ) with zero direct HTTP API calls.
+                      </>
+                    ) : (
+                      <>
+                        Queries{" "}
+                        <code className="break-all font-mono text-xs text-phosphor-bright">
+                          cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels
+                        </code>{" "}
+                        via Google OAuth 2.0 Bearer Token.
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -376,8 +464,14 @@ export function AgentConnectionConfigView() {
               )}
             </div>
 
+            {/* Antigravity Dual Mode Selector: Direct API (OAuth) vs Agy CLI (Local Binary) */}
+            <AntigravityModeSelector
+              value={connectionMode}
+              onChange={handleConnectionModeChange}
+            />
+
             <div className="grid gap-4 md:grid-cols-2">
-              <div>
+              <div className={cn(connectionMode === "AgyCli" && "md:col-span-2")}>
                 <Label
                   htmlFor="agent-display-name"
                   className="mb-1.5 block font-mono text-xs font-medium text-term-silver"
@@ -386,62 +480,85 @@ export function AgentConnectionConfigView() {
                 </Label>
                 <Input
                   id="agent-display-name"
-                  placeholder="e.g. Personal Antigravity Pro Subscription"
+                  placeholder={
+                    connectionMode === "AgyCli"
+                      ? "e.g. Local Antigravity CLI (agy)"
+                      : "e.g. Personal Antigravity Pro Subscription"
+                  }
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   required
                 />
               </div>
 
-              <div>
-                <span className="mb-1.5 block font-mono text-xs font-medium text-term-silver">
-                  Credential Extraction Mode *
-                </span>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {(
-                    [
-                      {
-                        id: "AutoLocalDetect",
-                        label: "Auto-Detect Local",
-                        icon: Database,
-                      },
-                      {
-                        id: "CustomLocalFile",
-                        label: "Custom File Path",
-                        icon: FileKey,
-                      },
-                      {
-                        id: "ManualToken",
-                        label: "Manual OAuth Token",
-                        icon: KeyRound,
-                      },
-                    ] as const
-                  ).map((mode) => {
-                    const Icon = mode.icon;
-                    const active = credentialSource === mode.id;
-                    return (
-                      <button
-                        key={mode.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setCredentialSource(mode.id)}
-                        className={cn(
-                          "flex items-center justify-center gap-1.5 rounded-md border px-2.5 py-2 font-mono text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor",
-                          active
-                            ? "border-phosphor bg-emerald-500/15 text-phosphor-bright"
-                            : "border-term-control bg-term-void text-term-silver hover:border-phosphor/40 hover:bg-term-elevated hover:text-term-bright"
-                        )}
-                      >
-                        <Icon className="h-3.5 w-3.5 shrink-0" />
-                        <span className="truncate">{mode.label}</span>
-                      </button>
-                    );
-                  })}
+              {connectionMode === "DirectApi" && (
+                <div>
+                  <span className="mb-1.5 block font-mono text-xs font-medium text-term-silver">
+                    Credential Extraction Mode *
+                  </span>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    {(
+                      [
+                        {
+                          id: "AutoLocalDetect",
+                          label: "Auto-Detect Local",
+                          icon: Database,
+                        },
+                        {
+                          id: "CustomLocalFile",
+                          label: "Custom File Path",
+                          icon: FileKey,
+                        },
+                        {
+                          id: "ManualToken",
+                          label: "Manual OAuth Token",
+                          icon: KeyRound,
+                        },
+                      ] as const
+                    ).map((mode) => {
+                      const Icon = mode.icon;
+                      const active = credentialSource === mode.id;
+                      return (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setCredentialSource(mode.id)}
+                          className={cn(
+                            "flex items-center justify-center gap-1.5 rounded-md border px-2.5 py-2 font-mono text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor",
+                            active
+                              ? "border-phosphor bg-emerald-500/15 text-phosphor-bright"
+                              : "border-term-control bg-term-void text-term-silver hover:border-phosphor/40 hover:bg-term-elevated hover:text-term-bright"
+                          )}
+                        >
+                          <Icon className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">{mode.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
-            {/* Credential Mode Specific Controls */}
+            {connectionMode === "AgyCli" ? (
+              <AntigravityCliConfigFields
+                cliExecutablePath={cliExecutablePath}
+                onCliExecutablePathChange={setCliExecutablePath}
+                cliExecutionMode={cliExecutionMode}
+                onCliExecutionModeChange={setCliExecutionMode}
+                cliWorkingDirectory={cliWorkingDirectory}
+                onCliWorkingDirectoryChange={setCliWorkingDirectory}
+                cliTimeoutSeconds={cliTimeoutSeconds}
+                onCliTimeoutSecondsChange={setCliTimeoutSeconds}
+                cliSandboxEnabled={cliSandboxEnabled}
+                onCliSandboxEnabledChange={setCliSandboxEnabled}
+                cliSkipPermissions={cliSkipPermissions}
+                onCliSkipPermissionsChange={setCliSkipPermissions}
+              />
+            ) : (
+              <>
+                {/* Credential Mode Specific Controls */}
             {credentialSource === "AutoLocalDetect" && (
               <div className="rounded-md border border-emerald-500/25 bg-emerald-500/5 p-4 text-xs leading-relaxed text-term-text">
                 <div className="flex items-center gap-2 font-mono font-semibold text-phosphor-bright">
@@ -639,6 +756,8 @@ export function AgentConnectionConfigView() {
                 </p>
               </div>
             </div>
+              </>
+            )}
 
             {/* Feedback Banner */}
             {feedbackMessage && (
@@ -697,7 +816,13 @@ export function AgentConnectionConfigView() {
                     <PlugZap className="h-4 w-4" />
                   )}
                   <span>
-                    {isTesting ? "Testing Connection..." : "Test Connection"}
+                    {isTesting
+                      ? connectionMode === "AgyCli"
+                        ? "Running agy usage --json..."
+                        : "Testing Connection..."
+                      : connectionMode === "AgyCli"
+                      ? "Test Agy CLI"
+                      : "Test Connection"}
                   </span>
                 </Button>
 
@@ -724,15 +849,37 @@ export function AgentConnectionConfigView() {
             <div className="flex items-center gap-2.5">
               <CheckCircle2 className="h-5 w-5 shrink-0 text-phosphor-bright" />
               <div>
-                <h3 className="font-mono text-sm font-semibold text-term-bright">
-                  Connection Test Succeeded — Antigravity Quota Retrieved
-                </h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-mono text-sm font-semibold text-term-bright">
+                    {lastTestResult.connectionModeUsed === "AgyCli"
+                      ? "Agy CLI Verified — Quota Retrieved"
+                      : "Connection Test Succeeded — Antigravity Quota Retrieved"}
+                  </h3>
+                  <Badge variant="info" className="font-mono">
+                    {lastTestResult.connectionModeUsed === "AgyCli"
+                      ? "AGY_CLI"
+                      : "DIRECT_API"}
+                  </Badge>
+                </div>
                 <p className="mt-0.5 text-xs text-term-muted">
-                  Credential Source:{" "}
+                  {lastTestResult.connectionModeUsed === "AgyCli"
+                    ? "Resolved Binary: "
+                    : "Credential Source: "}
                   <code className="font-mono text-phosphor-soft">
-                    {lastTestResult.detectedCredentialLocation ||
+                    {lastTestResult.resolvedCliPath ||
+                      lastTestResult.detectedCredentialLocation ||
                       lastTestResult.credentialSourceUsed}
                   </code>
+                  {lastTestResult.cliVersion && (
+                    <span className="ml-2 font-mono text-term-silver">
+                      v{lastTestResult.cliVersion}
+                    </span>
+                  )}
+                  {typeof lastTestResult.executionDurationMs === "number" && (
+                    <span className="ml-2 font-mono tabular-nums text-term-muted">
+                      ({lastTestResult.executionDurationMs}ms)
+                    </span>
+                  )}
                 </p>
               </div>
             </div>

@@ -25,7 +25,7 @@ export const FALLBACK_AGENT_PROVIDERS: AgentProviderMetadataDto[] = [
     displayName: "Google Antigravity",
     vendor: "Google DeepMind",
     description:
-      "Connect to Google Antigravity IDE / CLI subscription via Cloud Code OAuth (state.vscdb, CLI token, or manual OAuth credentials).",
+      "Connect to Google Antigravity via Direct OAuth API (state.vscdb, CLI token, or manual credentials) or local Agy CLI binary subprocess.",
     isSupported: true,
     statusBadge: "Supported",
   },
